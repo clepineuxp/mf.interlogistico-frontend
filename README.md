@@ -1,6 +1,6 @@
 # MF.interlogistico-frontend · Cotizador y login
 
-Proyecto Angular `MF.interlogistico-frontend` (paquete npm privado `mf.interlogistico-frontend`) en Angular 22 con tres features: `quotation`, `login` y `shipments`. La portada es un cotizador rápido público; el encabezado compartido incluye el botón **Login**. Leer `AGENTS.md` antes de trabajar en el repositorio.
+Proyecto Angular `MF.interlogistico-frontend` (paquete npm privado `mf.interlogistico-frontend`) en Angular 22 con cuatro features: `quotation`, `login`, `shipments` y `documents`. La portada es un cotizador rápido público; el encabezado compartido incluye el botón **Login**. Leer `AGENTS.md` antes de trabajar en el repositorio.
 
 ## Ejecutar
 
@@ -51,6 +51,8 @@ src/app/
     quotation/
       domain/  services/  layouts/  tests/
     login/
+      domain/  services/  layouts/  tests/
+    documents/            # Remesa y factura al remitente
       domain/  services/  layouts/  tests/
     shipments/
       domain/  services/  layouts/  tests/
@@ -127,7 +129,7 @@ Vitest se ejecuta con el builder oficial de Angular. Se exige al menos 91% de se
 
 La compilación de producción queda en `dist/MF.interlogistico-frontend/browser`. Configurar el servidor estático para que las rutas de la SPA se resuelvan con `index.html`.
 
-Pendiente: flujo adicional de confirmación de venta, facturación, reportes e impresión. La guía consecutiva y el desglose confirmado al registrar ya están implementados. Referencias: [interceptores funcionales](https://angular.dev/guide/http/interceptors) y [guards de Angular](https://angular.dev/guide/routing/route-guards).
+Pendiente: reporte de ventas y reimpresión desde su grid (HU-05). Registro, cotización, guía, desglose confirmado y documentos imprimibles de HU-04 están implementados. Referencias: [interceptores funcionales](https://angular.dev/guide/http/interceptors) y [guards de Angular](https://angular.dev/guide/routing/route-guards).
 
 ## Refinamiento del flujo de HU-02
 
@@ -147,7 +149,7 @@ El componente compartido de desglose pasa de estimación a resumen del cobro reg
 
 Actualizar y reiniciar el backend antes de utilizar esta pantalla: el contrato de registro y el esquema SQL incorporan campos nuevos. El backend aplica las migraciones en desarrollo; no se debe mantener la versión anterior atendiendo registros durante la actualización.
 
-**Alcance del cierre de HU-02:** registro de envíos con cálculo y componentes compartidos adelantados de HU-03, y guía consecutiva y resumen confirmado adelantados de HU-04 por solicitud expresa. No implica factura ni toda HU-04 implementada.
+**Alcance del cierre de HU-02:** registro de envíos con cálculo y componentes compartidos adelantados de HU-03, y guía consecutiva y resumen confirmado adelantados de HU-04 por solicitud expresa. Los documentos imprimibles se incorporan en la feature documents de HU-04, descrita más adelante.
 
 ## HU-03 · Tarifas actualizadas y precisión del cálculo
 
@@ -172,3 +174,15 @@ El divisor `factorVolumetrico` procede de los parámetros SQL del backend; no ha
 La actualización del formulario recalcula inmediatamente el desglose tanto en cotización pública como en registro de envíos. El autocompletado no envía solicitudes ni registra ventas. No actúa con controles deshabilitados, sin parámetro válido, con fuentes inválidas ni cuando el resultado redondeado es cero o queda fuera del rango de entrada. Tras registrar se mantiene el formulario bloqueado y el cobro histórico. Borrar o modificar los valores sugeridos retira su aviso; los datos pueden volver a sugerirse si se cumplen las condiciones de vacío.
 
 El parámetro cambia mediante SQL y se recoge con el monitor existente cada cinco segundos, sin sobrescribir campos completos. Si se usa temporalmente un backend anterior que todavía no expone el factor, el ingreso manual y el cotizador siguen disponibles, pero no hay sugerencias hasta actualizar y reiniciar el backend.
+
+## HU-04 · Remesa y factura imprimibles
+
+El registro y los documentos forman un recorrido en la misma página: **Registrar envío → Guía / Remesa → Factura → Finalizar**. Antes de registrar solo está habilitado el primer paso. Tras confirmar el envío se muestra la guía real del servidor y se abre automáticamente la remesa; los pasos permiten consultar el registro, alternar entre documentos y volver a opciones ya completadas, con indicadores en grises. El registro queda bloqueado: al volver se muestran los datos persistidos en modo de consulta, sin campos editables. La feature `documents` ofrece las rutas protegidas `/envios/:guideNumber/remesa` y `/envios/:guideNumber/factura`. La navegación permanece dentro de Angular para conservar el JWT en memoria; las recargas completas siguen requiriendo iniciar sesión.
+
+El servicio de la feature consume GET `/api/envios/{numeroGuia}/documentos` mediante shared/http. La remesa muestra guía, fecha, datos completos del remitente y destinatario, documento, ciudad/departamento, dirección, teléfono, peso, medidas, volumen y valor declarado. La factura muestra al **remitente** como titular y el cobro almacenado en CostosEnvios. No utiliza el borrador ni tarifas actuales para regenerar importes históricos; reutiliza el desglose monetario compartido con su precisión completa.
+
+Cada vista permite revisar el documento y pulsar **Imprimir**, que abre el diálogo nativo del navegador; allí puede elegirse impresora o guardar como PDF. El formato A4 utiliza el tema en grises y el icono de la aplicación. Al imprimir se ocultan los pasos, la confirmación, el formulario de registro, la navegación, el pie y los botones mediante el modo printable del layout compartido; el servicio DocumentPrinter también es compartido. Tanto remesa como factura incluyen **Crear nuevo envío**. El último paso ofrece **Finalizar y registrar nuevo envío**. Solo estas acciones limpian el formulario y habilitan un registro nuevo; no eliminan ni modifican el envío anterior. La navegación entre pasos conserva el mismo documento cargado y no vuelve a registrar ventas ni recalcula costos.
+
+La vista valida la guía, muestra errores recuperables para transporte/404/409, cancela consultas al cambiar de guía o abandonar la ruta y bloquea impresión mientras carga o falta un documento. Un envío histórico sin costo permite imprimir remesa; la factura informa que no existe liquidación histórica en vez de inventar valores. Un 401 conserva la redirección al login del interceptor existente. No se crean ventas al consultar o imprimir documentos.
+
+No requiere nuevas variables de entorno ni migraciones. Reiniciar el backend actualizado para habilitar el endpoint; el frontend se ejecuta con los comandos habituales. Las pruebas de documents cubren guard, Bearer, flujo de cuatro pasos, navegación posterior al éxito, consulta sin edición, reinicio explícito desde documentos/finalización, conservación del registro ante errores de documentos, datos de ambas vistas, factura solo al remitente, precisión de tasas e importes, histórico sin costo, errores, reintento, cancelación e invocación del diálogo de impresión. La impresión física depende de la impresora seleccionada por el usuario.

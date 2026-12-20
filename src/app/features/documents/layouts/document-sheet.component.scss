@@ -1,0 +1,90 @@
+.document-sheet {
+  max-width: 850px;
+  margin: auto;
+  padding: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+.document-heading {
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+}
+.document-heading h1 {
+  font-size: 1.75rem;
+  margin: 1rem 0;
+}
+.document-heading p {
+  margin-bottom: 0.5rem;
+}
+.document-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.guide-number {
+  font-size: 1.25rem;
+}
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+}
+.package-details {
+  border-top: 1px solid var(--color-border);
+  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+}
+.package-details dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.package-details dt {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+.package-details dd {
+  margin: 0;
+  font-weight: 600;
+}
+app-quote-summary {
+  display: block;
+  margin-top: 1.5rem;
+}
+@media (max-width: 650px) {
+  .document-sheet {
+    padding: 1.25rem;
+  }
+  .contact-grid,
+  .package-details dl {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  .document-sheet {
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+  .contact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .package-details dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .document-heading,
+  app-document-contact,
+  .package-details,
+  app-quote-summary {
+    break-inside: avoid;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}

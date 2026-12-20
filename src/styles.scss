@@ -167,3 +167,10 @@ h2 {
 .ui-table td {
   color: var(--color-text-muted);
 }
+
+@media print {
+  body {
+    background: white;
+    color: #18191a;
+  }
+}

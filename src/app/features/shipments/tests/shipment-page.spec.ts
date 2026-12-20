@@ -10,6 +10,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { API_HOST } from '../../../configuration/api-host.token';
 import { SessionStore } from '../../../shared/auth/session.store';
+import { By } from '@angular/platform-browser';
+import { ShipmentCompletionComponent } from '../../documents/layouts/shipment-completion.component';
+import { documentsResponse } from '../../../../../Tests/fixtures/document.fixtures';
 import { ShipmentPageComponent } from '../layouts/shipment-page.component';
 import { accessSession, parametersResponse } from '../../../../../Tests/fixtures/api.fixtures';
 import {
@@ -62,12 +65,80 @@ describe('Shipment registration', (): void => {
     expect(request.request.body.paquete.largo).toBe(0.288);
     expect(request.request.body.paquete.peso).toBe(4);
     request.flush(shipmentResponse());
-    await fixture.whenStable();
+    await loadRegisteredDocuments();
     expect(page.form.disabled).toBe(true);
     const before: string = JSON.stringify(page.form.getRawValue());
     element.querySelector<HTMLInputElement>('#shipment-weight')!.dispatchEvent(new Event('blur'));
     expect(JSON.stringify(page.form.getRawValue())).toBe(before);
     expect(page.registered()?.guideNumber).toBe(1000001);
+  });
+
+  it('continues in the same page using the confirmed guide and resets only on an explicit new shipment', async (): Promise<void> => {
+    loadCatalog();
+    await fillForm();
+    const initialSteps: NodeListOf<HTMLButtonElement> = element.querySelectorAll(
+      'app-workflow-steps button',
+    );
+    expect(
+      Array.from(initialSteps).map((button: HTMLButtonElement): boolean => button.disabled),
+    ).toEqual([false, true, true, true]);
+    page.submit();
+    http.expectOne(host + '/api/envios').flush(shipmentResponse(1000042));
+    await loadRegisteredDocuments(1000042);
+    const flow: ShipmentCompletionComponent = fixture.debugElement.query(
+      By.directive(ShipmentCompletionComponent),
+    ).componentInstance as ShipmentCompletionComponent;
+    expect(flow.activeStep()).toBe('waybill');
+    expect(element.querySelector<HTMLElement>('.registration-screen')?.hidden).toBe(true);
+    expect(element.querySelector('.document-sheet')?.textContent).toContain('1000042');
+    flow.selectStep('invoice');
+    await fixture.whenStable();
+    expect(element.querySelector('.document-sheet')?.textContent).toContain('Factura de venta');
+    expect(page.form.disabled).toBe(true);
+    flow.selectStep('registration');
+    await fixture.whenStable();
+    expect(element.querySelector('.document-sheet')?.textContent).toContain(
+      'María Josefina Muñoz Peña',
+    );
+    expect(element.querySelectorAll('app-shipment-completion input')).toHaveLength(0);
+    expect(page.form.disabled).toBe(true);
+    flow.selectStep('finish');
+    await fixture.whenStable();
+    expect(page.registered()?.guideNumber).toBe(1000042);
+    http.expectNone(host + '/api/envios');
+    http.expectNone(host + '/api/envios/1000042/documentos');
+    element.querySelector<HTMLButtonElement>('.finish-panel button')!.click();
+    await fixture.whenStable();
+    expect(page.registered()).toBeNull();
+    expect(page.form.enabled).toBe(true);
+    expect(page.form.controls.sender.controls.firstName.value).toBe('');
+    expect(page.activeSection()).toBe('sender');
+    expect(element.querySelector('app-shipment-completion')).toBeNull();
+    expect(element.querySelector<HTMLElement>('.registration-screen')?.hidden).toBe(false);
+  });
+
+  it('keeps a successful registration locked when documents fail and retries only their query', async (): Promise<void> => {
+    loadCatalog();
+    await fillForm();
+    page.submit();
+    http.expectOne(host + '/api/envios').flush(shipmentResponse());
+    await fixture.whenStable();
+    http
+      .expectOne(host + '/api/envios/1000001/documentos')
+      .flush({}, { status: 503, statusText: 'Unavailable' });
+    await fixture.whenStable();
+    expect(page.registered()?.guideNumber).toBe(1000001);
+    expect(page.form.disabled).toBe(true);
+    expect(element.querySelector('.confirmation strong')?.textContent).toBe('1000001');
+    page.submit();
+    http.expectNone(host + '/api/envios');
+    element
+      .querySelector<HTMLButtonElement>('app-shipment-completion [role="alert"] button')!
+      .click();
+    await loadRegisteredDocuments();
+    expect(element.querySelector('.document-sheet')?.textContent).toContain('1000001');
+    expect(page.form.disabled).toBe(true);
+    http.expectNone(host + '/api/envios');
   });
 
   it('loads a catalog, exposes separate accessible fields and validates before sending', async (): Promise<void> => {
@@ -126,14 +197,14 @@ describe('Shipment registration', (): void => {
     await fixture.whenStable();
     expect(element.querySelector<HTMLFieldSetElement>('fieldset')?.disabled).toBe(true);
     request.flush(shipmentResponse(), { status: 201, statusText: 'Created' });
-    await fixture.whenStable();
+    await loadRegisteredDocuments();
     expect(page.pending()).toBe(false);
     expect(element.textContent).toContain('se generó exitosamente');
     expect(element.querySelector('.confirmation strong')?.textContent).toBe('1000001');
     expect(page.registered()?.id).toBe('shipment-id');
     page.submit();
     http.expectNone(host + '/api/envios');
-    element.querySelector<HTMLButtonElement>('.confirmation button')!.click();
+    element.querySelector<HTMLButtonElement>('.document-actions .register-another')!.click();
     await fixture.whenStable();
     expect(page.form.controls.sender.controls.firstName.value).toBe('');
     expect(page.registered()).toBeNull();
@@ -217,7 +288,7 @@ describe('Shipment registration', (): void => {
         ...shipmentResponse(),
         identificador: 'retry-id',
       });
-      await fixture.whenStable();
+      await loadRegisteredDocuments();
       expect(page.registered()?.id).toBe('retry-id');
     },
   );
@@ -420,7 +491,7 @@ describe('Shipment registration', (): void => {
         total: 76659,
       },
     });
-    await fixture.whenStable();
+    await loadRegisteredDocuments(1000042);
     expect(page.form.disabled).toBe(true);
     expect(page.activeSection()).toBeNull();
     expect(document.activeElement).toBe(element.querySelector('.confirmation'));
@@ -466,7 +537,17 @@ describe('Shipment registration', (): void => {
     expect(page.sectionSummary('package')).toContain('76.659,00');
     expect(page.displayedQuote()?.total).toBe(76659);
     expect(page.registered()?.billing.additionalKilogramFare).toBe(3000);
-    element.querySelector<HTMLButtonElement>('.confirmation button')!.click();
+    const flow: ShipmentCompletionComponent = fixture.debugElement.query(
+      By.directive(ShipmentCompletionComponent),
+    ).componentInstance as ShipmentCompletionComponent;
+    flow.selectStep('registration');
+    await fixture.whenStable();
+    expect(element.querySelector('.document-sheet')?.textContent).toContain(
+      'María Josefina Muñoz Peña',
+    );
+    expect(element.querySelector('.document-sheet')?.textContent).not.toContain('Otro');
+    expect(page.form.disabled).toBe(true);
+    element.querySelector<HTMLButtonElement>('.document-actions .register-another')!.click();
     await fixture.whenStable();
     expect(page.form.enabled).toBe(true);
     expect(page.activeSection()).toBe('sender');
@@ -542,13 +623,19 @@ describe('Shipment registration', (): void => {
     window.dispatchEvent(new Event('focus'));
     http.expectNone(host + '/api/cotizaciones/parametros');
     http.expectOne(host + '/api/envios').flush(shipmentResponse());
-    await fixture.whenStable();
+    await loadRegisteredDocuments();
     window.dispatchEvent(new Event('focus'));
     http.expectNone(host + '/api/cotizaciones/parametros');
     expect(page.displayedQuote()?.total).toBe(54085.5);
     expect(page.registered()?.guideNumber).toBe(1000001);
     expect(page.form.disabled).toBe(true);
   });
+
+  async function loadRegisteredDocuments(guide: number = 1000001): Promise<void> {
+    await fixture.whenStable();
+    http.expectOne(host + '/api/envios/' + guide + '/documentos').flush(documentsResponse(guide));
+    await fixture.whenStable();
+  }
 
   function loadCatalog(): void {
     cities.flush(cityResponses);

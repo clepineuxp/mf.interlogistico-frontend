@@ -79,3 +79,10 @@
   height: 2rem;
   flex-shrink: 0;
 }
+
+@media print {
+  .confirmation,
+  .registration-screen {
+    display: none !important;
+  }
+}

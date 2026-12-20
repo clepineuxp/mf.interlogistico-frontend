@@ -1,10 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, InputSignal, inject, input } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { SessionStore } from '../auth/session.store';
 import { ButtonComponent } from '../components/button/button.component';
 
 @Component({
   selector: 'app-main-layout',
+  host: { '[class.printable-layout]': 'printable()' },
   imports: [RouterLink, RouterLinkActive, ButtonComponent],
   template: `
     <a class="skip-link" [href]="skipLink">Saltar al contenido</a>
@@ -139,6 +140,21 @@ import { ButtonComponent } from '../components/button/button.component';
     .skip-link:focus {
       top: 0.5rem;
     }
+    @media print {
+      :host(.printable-layout) {
+        min-height: auto;
+      }
+      :host(.printable-layout) .header,
+      :host(.printable-layout) .footer,
+      :host(.printable-layout) .skip-link {
+        display: none;
+      }
+      :host(.printable-layout) .content {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+      }
+    }
     @media (max-width: 600px) {
       .content {
         padding: 2rem 1rem;
@@ -158,6 +174,7 @@ import { ButtonComponent } from '../components/button/button.component';
   `,
 })
 export class MainLayoutComponent {
+  public readonly printable: InputSignal<boolean> = input(false);
   public readonly session: SessionStore = inject(SessionStore);
   private readonly router: Router = inject(Router);
   public get skipLink(): string {

@@ -1,0 +1,86 @@
+ol {
+  display: flex;
+  list-style: none;
+  margin: 0 0 2rem;
+  padding: 0;
+  gap: 1rem;
+}
+li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+li:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  min-width: 1rem;
+  background: var(--color-border);
+}
+button {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  border: 0;
+  padding: 0.6rem 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  text-align: left;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.step-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--color-subtle);
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+  font-weight: 600;
+}
+.current button {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.current .step-label {
+  border-bottom: 2px solid var(--color-primary);
+  padding-bottom: 0.2rem;
+}
+.current .step-marker {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+.complete:not(.current) .step-marker {
+  background: var(--color-text-muted);
+  color: var(--color-surface);
+}
+@media (max-width: 650px) {
+  ol {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+  li {
+    flex-basis: calc(50% - 1rem);
+  }
+  li:nth-child(2)::after {
+    display: none;
+  }
+  button {
+    font-size: 0.75rem;
+  }
+}
+@media print {
+  :host {
+    display: none;
+  }
+}

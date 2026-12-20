@@ -1,0 +1,36 @@
+.workflow-heading {
+  margin-bottom: 1rem;
+}
+.workflow-heading h1 {
+  font-size: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+.workflow-heading p {
+  color: var(--color-text-muted);
+  margin-bottom: 0.5rem;
+}
+.document-actions,
+.workflow-footer {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.document-actions {
+  justify-content: flex-end;
+  margin-bottom: 1.5rem;
+}
+.workflow-footer {
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+.finish-panel {
+  max-width: 850px;
+  margin: auto;
+}
+@media print {
+  .workflow-heading,
+  .document-actions,
+  .workflow-footer {
+    display: none;
+  }
+}

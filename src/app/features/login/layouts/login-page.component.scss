@@ -1,0 +1,71 @@
+.login-layout {
+  display: grid;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 2rem 0;
+}
+.login-note {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+.login-note-icon {
+  font-size: 1.75rem;
+}
+.login-note-text {
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.login-note strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.login-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  padding: 2.5rem;
+}
+.login-card h1 {
+  font-size: 1.75rem;
+  margin-bottom: 2rem;
+}
+.password-control {
+  position: relative;
+}
+.password-control input {
+  padding-right: 5rem;
+}
+.password-toggle {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.login-submit {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+}
+@media (max-width: 800px) {
+  .login-layout {
+    padding: 0;
+  }
+  .login-card {
+    padding: 1.5rem;
+  }
+}

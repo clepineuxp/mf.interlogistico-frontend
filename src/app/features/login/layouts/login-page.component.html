@@ -1,3 +1,63 @@
 <app-main-layout>
-  <h1>Iniciar sesión</h1>
+  <div class="login-layout">
+    <section class="login-card" aria-labelledby="login-title">
+      <h1 id="login-title">Iniciar sesión</h1>
+      @if (expired) {
+        <p class="ui-notice" role="status">Tu sesión expiró. Ingresa nuevamente para continuar.</p>
+      }
+      @if (error(); as message) {
+        <p class="ui-notice" role="alert">{{ message }}</p>
+      }
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="pending()">
+        <app-field controlId="username" label="Usuario" [error]="fieldError('username')">
+          <input
+            appInput
+            id="username"
+            formControlName="username"
+            type="text"
+            autocomplete="username"
+            maxlength="100"
+            placeholder="Tu usuario"
+            [readOnly]="pending()"
+            [attr.aria-invalid]="fieldError('username') !== null"
+            [attr.aria-describedby]="fieldError('username') ? 'username-error' : null"
+          />
+        </app-field>
+        <app-field controlId="password" label="Contraseña" [error]="fieldError('password')">
+          <div class="password-control">
+            <input
+              appInput
+              id="password"
+              formControlName="password"
+              [type]="passwordVisible() ? 'text' : 'password'"
+              autocomplete="current-password"
+              maxlength="128"
+              placeholder="Tu contraseña"
+              [readOnly]="pending()"
+              [attr.aria-invalid]="fieldError('password') !== null"
+              [attr.aria-describedby]="fieldError('password') ? 'password-error' : null"
+            />
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="passwordVisible.set(!passwordVisible())"
+              [attr.aria-pressed]="passwordVisible()"
+              [attr.aria-label]="passwordVisible() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            >
+              {{ passwordVisible() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+        </app-field>
+        <button appButton type="submit" class="login-submit" [disabled]="pending()">
+          {{ pending() ? 'Ingresando…' : 'Ingresar' }} <span aria-hidden="true">→</span>
+        </button>
+      </form>
+    </section>
+    <a routerLink="/" class="login-note">
+      <span class="login-note-icon" aria-hidden="true">↗</span>
+      <span class="login-note-text">
+        ¿Solo necesitas conocer un valor?<br /><strong>Puedes cotizar sin iniciar sesión.</strong>
+      </span>
+    </a>
+  </div>
 </app-main-layout>

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './features/login/services/auth.guard';
 
 export const routes: Routes = [
   {
@@ -19,6 +20,16 @@ export const routes: Routes = [
           module.LoginPageComponent,
       ),
     title: 'Iniciar sesión | Inter - Logistica',
+  },
+  {
+    path: 'sesion',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/login/layouts/session-page.component').then(
+        (module: typeof import('./features/login/layouts/session-page.component')) =>
+          module.SessionPageComponent,
+      ),
+    title: 'Mi sesión | Inter - Logistica',
   },
   { path: '**', redirectTo: '' },
 ];

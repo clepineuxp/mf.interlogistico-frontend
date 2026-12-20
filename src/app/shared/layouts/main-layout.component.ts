@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { SessionStore } from '../auth/session.store';
 import { ButtonComponent } from '../components/button/button.component';
 
 @Component({
@@ -28,9 +29,16 @@ import { ButtonComponent } from '../components/button/button.component';
             [routerLinkActiveOptions]="{ exact: true }"
             >Cotizador</a
           >
-          <button appButton variant="inverted" routerLink="/login">
-            Login <span aria-hidden="true">↗</span>
-          </button>
+          @if (session.user(); as user) {
+            <a class="nav-link user-link" routerLink="/sesion" routerLinkActive="active">{{
+              user.username
+            }}</a>
+            <button appButton variant="inverted" (click)="logout()">Cerrar sesión</button>
+          } @else {
+            <button appButton variant="inverted" routerLink="/login">
+              Login <span aria-hidden="true">↗</span>
+            </button>
+          }
         </nav>
       </div>
     </header>
@@ -147,8 +155,13 @@ import { ButtonComponent } from '../components/button/button.component';
   `,
 })
 export class MainLayoutComponent {
+  public readonly session: SessionStore = inject(SessionStore);
   private readonly router: Router = inject(Router);
   public get skipLink(): string {
     return this.router.url.split('#')[0] + '#main-content';
+  }
+  public logout(): void {
+    this.session.clear();
+    void this.router.navigateByUrl('/');
   }
 }

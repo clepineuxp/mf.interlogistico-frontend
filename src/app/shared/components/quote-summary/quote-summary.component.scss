@@ -1,0 +1,92 @@
+.summary-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  overflow: hidden;
+}
+.summary-header {
+  padding: 1.75rem 2rem;
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+.summary-header .eyebrow {
+  color: var(--color-border);
+  margin-bottom: 0.75rem;
+}
+.summary-header h2 {
+  font-size: 1.25rem;
+  margin-bottom: 0;
+}
+.summary-body {
+  padding: 2rem;
+}
+.total-label {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.25rem;
+}
+.total {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  margin-bottom: 0.65rem;
+}
+.estimate-status {
+  font-size: 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 2rem;
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  margin-bottom: 1.5rem;
+}
+dl {
+  font-size: 0.8rem;
+  margin: 0 0 1.5rem;
+}
+dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+dt {
+  color: var(--color-text-muted);
+}
+dd {
+  margin: 0;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.summary-placeholder {
+  text-align: center;
+  padding: 1rem 0 2rem;
+}
+.summary-placeholder > span {
+  font-size: 2.75rem;
+  display: block;
+  margin-bottom: 1rem;
+}
+.summary-placeholder h3 {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+.summary-placeholder p,
+.summary-note {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+.summary-note {
+  border-top: 1px solid var(--color-border);
+  padding-top: 1.25rem;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+@media (max-width: 500px) {
+  .summary-body,
+  .summary-header {
+    padding: 1.25rem;
+  }
+}

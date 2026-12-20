@@ -1,0 +1,64 @@
+<div [formGroup]="form()" (focusout)="finish($event)">
+  <div class="ui-form-grid">
+    <app-field
+      [controlId]="prefix() + '-documentType'"
+      label="Tipo de documento"
+      [error]="fieldError('documentType')"
+    >
+      <select
+        appSelect
+        [id]="prefix() + '-documentType'"
+        formControlName="documentType"
+        [attr.aria-invalid]="fieldError('documentType') !== null"
+        [attr.aria-describedby]="
+          fieldError('documentType') ? prefix() + '-documentType-error' : null
+        "
+      >
+        <option value="">Selecciona un tipo</option>
+        <option value="CC">CC</option>
+        <option value="CE">CE</option>
+        <option value="NIT">NIT</option>
+        <option value="Pasaporte">Pasaporte</option>
+      </select>
+    </app-field>
+    @for (field of fields; track field.key) {
+      <app-field
+        [controlId]="prefix() + '-' + field.key"
+        [label]="field.label"
+        [error]="fieldError(field.key)"
+      >
+        <input
+          appInput
+          [id]="prefix() + '-' + field.key"
+          [formControlName]="field.key"
+          [appInputFilter]="
+            field.key === 'documentNumber' && form().controls.documentType.value !== 'Pasaporte'
+              ? 'digits'
+              : field.format
+          "
+          [attr.inputmode]="
+            field.key === 'phone' ||
+            (field.key === 'documentNumber' && form().controls.documentType.value !== 'Pasaporte')
+              ? 'numeric'
+              : 'text'
+          "
+          [attr.maxlength]="field.maximumLength"
+          [attr.aria-invalid]="fieldError(field.key) !== null"
+          [attr.aria-describedby]="
+            fieldError(field.key) ? prefix() + '-' + field.key + '-error' : null
+          "
+          autocomplete="off"
+        />
+      </app-field>
+    }
+    <app-field [controlId]="prefix() + '-cityCode'" label="Ciudad" [error]="fieldError('cityCode')">
+      <app-searchable-select
+        [controlId]="prefix() + '-cityCode'"
+        formControlName="cityCode"
+        [options]="cityOptions()"
+        [error]="fieldError('cityCode')"
+        (selected)="citySelected()"
+      />
+    </app-field>
+  </div>
+</div>

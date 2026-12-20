@@ -1,0 +1,76 @@
+<aside class="summary-card" [attr.aria-labelledby]="headingId()">
+  <div class="summary-header">
+    <p class="eyebrow">{{ settled() ? 'RESUMEN DEL COBRO' : 'TU COTIZACIÓN' }}</p>
+    <h2 [id]="headingId()">
+      {{ settled() ? 'Así se liquidó tu envío.' : 'Así se calcula tu envío.' }}
+    </h2>
+  </div>
+  <div class="summary-body" aria-live="polite" aria-atomic="true">
+    @if (result(); as quotation) {
+      <p class="total-label">{{ settled() ? 'Total del envío' : 'Total estimado' }}</p>
+      <p class="total">{{ quotation.total | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}</p>
+      <p class="estimate-status">
+        {{
+          settled()
+            ? 'Cobro registrado'
+            : confirmed()
+              ? 'Cotización verificada'
+              : 'Estimación preliminar'
+        }}
+      </p>
+      <dl>
+        @if (settled()) {
+          @if (billingDetails(); as billing) {
+            <div>
+              <dt>Tarifa base (hasta {{ billing.baseWeight | number: '1.0-3' }} kg)</dt>
+              <dd>{{ billing.baseFare | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}</dd>
+            </div>
+            <div>
+              <dt>
+                {{ billing.additionalWeight | number: '1.0-3' }} kg adicionales ×
+                {{ billing.additionalKilogramFare | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+              </dt>
+              <dd>
+                {{
+                  billing.additionalWeight * billing.additionalKilogramFare
+                    | currency: 'COP' : 'symbol-narrow' : '1.2-2'
+                }}
+              </dd>
+            </div>
+          }
+        }
+        <div>
+          <dt>Tarifa por peso</dt>
+          <dd>{{ quotation.grossAmount | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}</dd>
+        </div>
+        <div>
+          <dt>Valor declarado ({{ quotation.surchargeRate | percent: '1.0-1' }})</dt>
+          <dd>
+            {{ quotation.declaredValueSurcharge | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+          </dd>
+        </div>
+        <div>
+          <dt>Subtotal</dt>
+          <dd>{{ quotation.subtotal | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}</dd>
+        </div>
+        <div>
+          <dt>IVA ({{ quotation.vatRate | percent: '1.0-1' }})</dt>
+          <dd>{{ quotation.vat | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}</dd>
+        </div>
+      </dl>
+    } @else {
+      <div class="summary-placeholder">
+        <span aria-hidden="true">↗</span>
+        <h3>{{ loading() ? 'Consultando tarifas…' : 'Tu envío comienza aquí.' }}</h3>
+        <p>Completa los datos del paquete para ver el valor estimado y su detalle.</p>
+      </div>
+    }
+    <p class="summary-note">
+      {{
+        settled()
+          ? 'Valores en pesos colombianos. Desglose registrado al generar la guía.'
+          : 'Valores en pesos colombianos. La cotización no registra una venta ni genera una guía.'
+      }}
+    </p>
+  </div>
+</aside>

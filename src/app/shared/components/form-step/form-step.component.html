@@ -1,0 +1,31 @@
+<section
+  class="form-step"
+  [class.complete]="complete()"
+  [class.invalid]="invalid()"
+  [attr.aria-labelledby]="stepId() + '-heading'"
+>
+  <h2 [id]="stepId() + '-heading'">
+    <button
+      type="button"
+      [disabled]="locked()"
+      class="step-toggle"
+      [id]="stepId() + '-toggle'"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-controls]="stepId() + '-body'"
+      (click)="toggled.emit()"
+    >
+      <span class="step-status" aria-hidden="true">{{ complete() ? '✓' : '○' }}</span>
+      <span class="step-description">
+        <span class="step-title">{{ title() }}</span>
+        <span class="step-summary">{{
+          complete() ? summary() : invalid() ? 'Incompleto · Revisa los campos' : 'Pendiente'
+        }}</span>
+      </span>
+      <span class="state-text">{{ complete() ? 'Completo' : 'Incompleto' }}</span>
+      <span class="chevron" aria-hidden="true">{{ expanded() ? '−' : '+' }}</span>
+    </button>
+  </h2>
+  <div class="step-body" [id]="stepId() + '-body'" [hidden]="!expanded()">
+    <ng-content />
+  </div>
+</section>

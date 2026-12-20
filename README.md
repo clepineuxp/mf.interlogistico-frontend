@@ -1,6 +1,6 @@
 # MF.interlogistico-frontend · Cotizador y login
 
-Proyecto Angular `MF.interlogistico-frontend` (paquete npm privado `mf.interlogistico-frontend`) en Angular 22 con exactamente dos features: `quotation` y `login`. La portada publica conserva la estructura de la feature de cotizacion, cuyo calculo esta pendiente; el encabezado compartido incluye el botón **Login**. Leer `AGENTS.md` antes de trabajar en el repositorio.
+Proyecto Angular `MF.interlogistico-frontend` (paquete npm privado `mf.interlogistico-frontend`) en Angular 22 con tres features: `quotation`, `login` y `shipments`. La portada es un cotizador rápido público; el encabezado compartido incluye el botón **Login**. Leer `AGENTS.md` antes de trabajar en el repositorio.
 
 ## Ejecutar
 
@@ -22,7 +22,7 @@ dotnet dev-certs https --trust
 dotnet run --project MS.InterLogistico.backend.Presentacion --launch-profile https
 ```
 
-El backend aplica la migracion de usuarios y carga el usuario de prueba de forma idempotente durante desarrollo. Sin backend, el login muestra un error recuperable.
+El backend aplica las migraciones y carga tarifas y el usuario de prueba de forma idempotente durante desarrollo. Sin backend, las páginas se muestran y ofrecen errores recuperables; el cotizador no inventa tarifas ni muestra precios predeterminados.
 
 ## Configuración
 
@@ -36,13 +36,14 @@ Debe ser un origen HTTPS sin credenciales, ruta, consulta o fragmento. Los coman
 
 ## Features y rutas
 
-| Feature     | Ruta      | Comportamiento                                       |
-| ----------- | --------- | ---------------------------------------------------- |
-| `quotation` | `/`       | Portada publica; cotizacion pendiente de implementar |
-| `login`     | `/login`  | Formulario de autenticación JWT                      |
-| `login`     | `/sesion` | Consulta de sesión protegida por guard funcional     |
+| Feature     | Ruta            | Comportamiento                                                        |
+| ----------- | --------------- | --------------------------------------------------------------------- |
+| `quotation` | `/`             | Cotizador público por peso, medidas y valor declarado                 |
+| `login`     | `/login`        | Formulario de autenticación JWT                                       |
+| `shipments` | `/envios/nuevo` | Registro de envío con guía y desglose confirmado, protegido por guard |
+| `login`     | `/sesion`       | Consulta de sesión protegida por guard funcional                      |
 
-Las rutas desconocidas redirigen al cotizador. La portada no requiere sesion; la cotizacion se incorporara en una historia posterior. Tras autenticarse vuelve a la portada o a la ruta interna que intentaba abrir; se rechazan destinos externos. El encabezado muestra el usuario conectado, acceso a su sesión y cierre de sesión.
+Las rutas desconocidas redirigen al cotizador. El usuario puede cotizar sin sesión. Tras autenticarse vuelve a la portada o a la ruta interna que intentaba abrir; se rechazan destinos externos. El encabezado muestra el usuario conectado, acceso a su sesión y cierre de sesión.
 
 ```text
 src/app/
@@ -50,6 +51,8 @@ src/app/
     quotation/
       domain/  services/  layouts/  tests/
     login/
+      domain/  services/  layouts/  tests/
+    shipments/
       domain/  services/  layouts/  tests/
   shared/
     auth/                 # Estado compartido, sin depender de una feature
@@ -63,6 +66,28 @@ Tests/
 ```
 
 Los identificadores y modelos propios del frontend están en inglés. Los contratos de transporte conservan los campos en español que entrega la API y se transforman al entrar en cada feature. Todas las variables, propiedades y parámetros tienen tipos explícitos; ESLint impide `var` y `any` explícito.
+
+## Cotización rápida
+
+La feature consulta `GET /api/cotizaciones/parametros` para obtener tarifas, IVA, límites y rangos desde SQL Server. No existen tarifas de producción codificadas en Angular.
+
+El formulario acepta peso en kg, medidas en metros (hasta tres decimales, con coma o punto) y valor declarado entero en COP. Signals y `computed` actualizan el volumen y una estimación preliminar al completar los datos válidos. Se bloquean valores no positivos, volumen excesivo y valor declarado por encima del límite recibido.
+
+**Calcular cotización** envía `POST /api/cotizaciones`. La respuesta del servidor es la que se muestra como cotización verificada, con tarifa por peso, recargo, subtotal, IVA y total. Un `effect` descarta confirmaciones anteriores cuando cambian los datos; editar el formulario cancela solicitudes pendientes para evitar resultados desactualizados.
+
+La cotización no registra una venta, asigna remesa ni genera factura. Origen, destino y datos de personas se capturan en el registro de envíos protegido de la HU-02. Los tres ejemplos y los límites de la prueba técnica están cubiertos por pruebas.
+
+## HU-02 · Registro de envíos
+
+La feature shipments ofrece la ruta protegida /envios/nuevo y un enlace Registrar envío en el encabezado de una sesión activa. El cotizador de la portada sigue siendo público.
+
+El formulario captura remitente y destinatario por separado: tipo y número de documento, primer y segundo nombre, primer y segundo apellido, ciudad, dirección y teléfono. Segundo nombre y segundo apellido son opcionales. CC, CE y NIT admiten dígitos; Pasaporte admite letras ASCII y dígitos. No se inventan longitudes mínimas del documento; se limita a 30 caracteres. Nombres de hasta 60 caracteres admiten letras Unicode, tildes y ñ; teléfono, hasta 20 dígitos; dirección, hasta 200 caracteres, incluyendo #, guion, punto, coma y separadores habituales.
+
+Los controles compartidos incluyen select y un filtro de teclado, beforeinput y pegado, respetando navegación, atajos y composición. Los validadores vuelven a comprobar el valor, incluso si llega programáticamente. Peso y medidas admiten hasta tres decimales con punto o coma; valor declarado, únicamente enteros positivos.
+
+Las ciudades se cargan desde GET /api/ciudades y los límites desde GET /api/cotizaciones/parametros mediante shared/http. Signals calculan volumen y bloqueos; si falta el catálogo no se permite registrar. POST /api/envios envía exclusivamente personas y paquete: el backend obtiene el operador del JWT, recalcula volumen y verifica los límites vigentes.
+
+Se evita el doble envío mientras la operación está pendiente, se muestran errores recuperables y puede iniciarse otro registro tras el éxito. El resultado muestra la guía/remesa generada por SQL Server desde 1000001 y el desglose confirmado del cobro. El GUID se conserva como identificador técnico y no se presenta como número de guía. El JWT y los datos del formulario no se persisten en almacenamiento del navegador.
 
 ## Login y sesión
 
@@ -102,4 +127,24 @@ Vitest se ejecuta con el builder oficial de Angular. Se exige al menos 91% de se
 
 La compilación de producción queda en `dist/MF.interlogistico-frontend/browser`. Configurar el servidor estático para que las rutas de la SPA se resuelvan con `index.html`.
 
-Pendiente: cotizacion publica, registro definitivo de envíos, catálogo de ciudades, remesas, facturación, reportes e impresión. Referencias: [interceptores funcionales](https://angular.dev/guide/http/interceptors) y [guards de Angular](https://angular.dev/guide/routing/route-guards).
+Pendiente: flujo adicional de confirmación de venta, facturación, reportes e impresión. La guía consecutiva y el desglose confirmado al registrar ya están implementados. Referencias: [interceptores funcionales](https://angular.dev/guide/http/interceptors) y [guards de Angular](https://angular.dev/guide/routing/route-guards).
+
+## Refinamiento del flujo de HU-02
+
+Remitente, destinatario y paquete se organizan en secciones plegables. El remitente abre inicialmente; cada sección muestra círculo pendiente o marca de completado en grises. Una persona válida se cierra al seleccionar su ciudad o al salir de la sección; los botones Continuar permiten revisar y avanzar sin perder datos. Las secciones se pueden volver a abrir para editar. Si se intenta registrar con datos faltantes, se abre y enfoca la primera sección incompleta y se indican sus errores.
+
+Los campos de ciudad permiten buscar por ciudad o departamento, ignorando tildes y mayúsculas. Se puede elegir con ratón o flechas y Enter, y cerrar con Escape. Escribir texto libre borra el código anterior: solo una opción seleccionada del catálogo permite completar el contacto.
+
+El formulario de paquete, sus validadores, el cálculo y el desglose visual son compartidos con el cotizador público mediante shared/domain y shared/components. La vista obtiene todos los parámetros y rangos del servidor y recalcula tarifa por peso, recargo, subtotal, IVA y total estimado con Signals. El desglose aparece antes del botón de registro en móvil. La estimación no sustituye la validación del backend ni confirma la venta.
+
+## Guía y cobro al finalizar · adelanto parcial de HU-04
+
+Por solicitud expresa se adelantan dentro de HU-02 el consecutivo y el cobro confirmado de HU-04. POST /api/envios devuelve numeroGuia, cobro, pesoBase, tarifaBase, valorKilogramoAdicional y kilosAdicionales. El frontend envía únicamente personas y paquete; jamás calcula o envía una guía.
+
+Tras el 201 aparece una confirmación con icono de verificación en gris/negro: “La guía **1000001** se generó exitosamente”, utilizando siempre el número real recibido. Las tres secciones se colapsan, mantienen la marca de completado y quedan bloqueadas. El formulario deshabilita sus controles; pulsar encabezados o intentar enviar otra vez no reabre ni duplica el registro.
+
+El componente compartido de desglose pasa de estimación a resumen del cobro registrado: tarifa base y peso incluido, kilos adicionales por tarifa, tarifa por peso, recargo del valor declarado, subtotal, IVA y total. Todos los importes confirmados proceden de la respuesta del backend. Se mantiene el resumen registrado aunque cambien el borrador o el catálogo; **Registrar otro envío** limpia el resultado, habilita los controles y vuelve a abrir el remitente. La portada pública conserva su comportamiento de cotización.
+
+Actualizar y reiniciar el backend antes de utilizar esta pantalla: el contrato de registro y el esquema SQL incorporan campos nuevos. El backend aplica las migraciones en desarrollo; no se debe mantener la versión anterior atendiendo registros durante la actualización.
+
+**Alcance del cierre de HU-02:** registro de envíos con cálculo y componentes compartidos adelantados de HU-03, y guía consecutiva y resumen confirmado adelantados de HU-04 por solicitud expresa. No implica factura ni toda HU-04 implementada.

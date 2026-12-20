@@ -1,0 +1,50 @@
+.two-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.three-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.field-hint {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  margin: -0.5rem 0 1.5rem;
+}
+.dimensions-title {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.5rem 0 1rem;
+  align-items: center;
+}
+.dimensions-title h3 {
+  font-size: 0.875rem;
+  margin: 0;
+  font-weight: 600;
+}
+.dimensions-title span {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+.volume-line {
+  padding: 0.85rem 1rem;
+  background: var(--color-background);
+  border-radius: var(--radius-small);
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  margin-bottom: 1.5rem;
+}
+.volume-line span {
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 500px) {
+  .two-columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

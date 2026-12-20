@@ -1,0 +1,76 @@
+.shipment-intro {
+  margin-bottom: 2rem;
+}
+.shipment-intro h1 {
+  margin-bottom: 0;
+}
+.shipment-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+.registration-fields {
+  grid-column: 1;
+  grid-row: 1;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.shipment-summary {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: 1.5rem;
+}
+.continue-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  width: 100%;
+}
+.register-submit {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 1rem;
+}
+.confirmation {
+  margin-bottom: 1.5rem;
+}
+.confirmation strong {
+  overflow-wrap: anywhere;
+}
+.registration-actions {
+  grid-column: 1;
+  grid-row: 2;
+}
+@media (max-width: 900px) {
+  .shipment-flow {
+    grid-template-columns: 1fr;
+  }
+  .shipment-summary {
+    position: static;
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .registration-actions {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}
+
+.confirmation-message {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.confirmation-icon {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+}

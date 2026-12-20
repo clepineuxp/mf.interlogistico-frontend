@@ -1,3 +1,78 @@
+.quote-intro {
+  margin-bottom: 2.5rem;
+}
 .quote-intro h1 {
   margin-bottom: 0;
+}
+.quote-layout {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+.package-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  overflow: hidden;
+}
+.package-card {
+  padding: 2rem;
+}
+.section-title {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+.section-title h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+.section-title p {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin: 0;
+}
+.step-number {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--color-subtle);
+  border-radius: 50%;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.quote-submit {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.form-note {
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  margin: 0.75rem 0 0;
+}
+.quote-notice {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+.quote-notice p {
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .quote-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 500px) {
+  .package-card {
+    padding: 1.25rem;
+  }
 }

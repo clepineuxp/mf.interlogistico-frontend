@@ -31,5 +31,15 @@ export const routes: Routes = [
       ),
     title: 'Mi sesión | Inter - Logistica',
   },
+  {
+    path: 'envios/nuevo',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/shipments/layouts/shipment-page.component').then(
+        (module: typeof import('./features/shipments/layouts/shipment-page.component')) =>
+          module.ShipmentPageComponent,
+      ),
+    title: 'Registrar envío | Inter - Logistica',
+  },
   { path: '**', redirectTo: '' },
 ];

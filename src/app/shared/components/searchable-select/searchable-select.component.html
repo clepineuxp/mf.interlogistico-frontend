@@ -1,0 +1,51 @@
+<div class="searchable-select">
+  <input
+    appInput
+    [id]="controlId()"
+    role="combobox"
+    type="text"
+    autocomplete="off"
+    placeholder="Escribe para buscar una ciudad"
+    [value]="displayValue()"
+    [disabled]="disabled()"
+    aria-autocomplete="list"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="opened()"
+    [attr.aria-controls]="controlId() + '-listbox'"
+    [attr.aria-activedescendant]="activeOptionId()"
+    [attr.aria-invalid]="error() !== null"
+    [attr.aria-describedby]="error() ? controlId() + '-error' : null"
+    (input)="search($event)"
+    (focus)="opened.set(true)"
+    (blur)="blur()"
+    (keydown)="keydown($event)"
+  />
+  @if (opened() && !disabled()) {
+    <ul
+      class="options"
+      role="listbox"
+      aria-label="Ciudades disponibles"
+      [id]="controlId() + '-listbox'"
+    >
+      @for (option of filteredOptions(); track option.value; let index = $index) {
+        <li
+          role="option"
+          [id]="controlId() + '-option-' + index"
+          [attr.aria-selected]="selectedValue() === option.value"
+          [class.active]="activeIndex() === index"
+        >
+          <button
+            type="button"
+            tabindex="-1"
+            (mousedown)="$event.preventDefault()"
+            (click)="choose(option)"
+          >
+            {{ option.label }}
+          </button>
+        </li>
+      } @empty {
+        <li class="empty" role="presentation">No hay ciudades que coincidan.</li>
+      }
+    </ul>
+  }
+</div>

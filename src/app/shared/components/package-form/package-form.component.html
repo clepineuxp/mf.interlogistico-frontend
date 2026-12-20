@@ -1,0 +1,96 @@
+<div [formGroup]="form()">
+  <div class="two-columns">
+    <app-field [controlId]="id('weight')" label="Peso (kg)" [error]="fieldError('weight')">
+      <input
+        appInput
+        [id]="id('weight')"
+        type="text"
+        inputmode="decimal"
+        appInputFilter="decimal"
+        formControlName="weight"
+        maxlength="12"
+        placeholder="Ej. 4"
+        [attr.aria-invalid]="fieldError('weight') !== null"
+        [attr.aria-describedby]="fieldError('weight') ? id('weight') + '-error' : null"
+      />
+    </app-field>
+    <app-field
+      [controlId]="id('declaredValue')"
+      label="Valor declarado (COP)"
+      [error]="fieldError('declaredValue')"
+    >
+      <input
+        appInput
+        [id]="id('declaredValue')"
+        type="text"
+        inputmode="numeric"
+        appInputFilter="digits"
+        formControlName="declaredValue"
+        maxlength="13"
+        placeholder="Ej. 80000"
+        [attr.aria-invalid]="fieldError('declaredValue') !== null"
+        [attr.aria-describedby]="
+          fieldError('declaredValue') ? id('declaredValue') + '-error' : id('declared-value-hint')
+        "
+      />
+    </app-field>
+  </div>
+  @if (parameters(); as configuration) {
+    <p class="field-hint" [id]="id('declared-value-hint')">
+      Valor declarado máximo:
+      {{ configuration.maximumDeclaredValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}.
+    </p>
+  }
+  <div class="dimensions-title">
+    <h3>Medidas del paquete</h3>
+    <span>En metros</span>
+  </div>
+  <div class="three-columns">
+    <app-field [controlId]="id('length')" label="Largo (m)" [error]="fieldError('length')">
+      <input
+        appInput
+        [id]="id('length')"
+        type="text"
+        inputmode="decimal"
+        appInputFilter="decimal"
+        formControlName="length"
+        maxlength="12"
+        placeholder="Ej. 0,40"
+        [attr.aria-invalid]="fieldError('length') !== null"
+        [attr.aria-describedby]="fieldError('length') ? id('length') + '-error' : null"
+      />
+    </app-field>
+    <app-field [controlId]="id('width')" label="Ancho (m)" [error]="fieldError('width')">
+      <input
+        appInput
+        [id]="id('width')"
+        type="text"
+        inputmode="decimal"
+        appInputFilter="decimal"
+        formControlName="width"
+        maxlength="12"
+        placeholder="Ej. 0,30"
+        [attr.aria-invalid]="fieldError('width') !== null"
+        [attr.aria-describedby]="fieldError('width') ? id('width') + '-error' : null"
+      />
+    </app-field>
+    <app-field [controlId]="id('height')" label="Alto (m)" [error]="fieldError('height')">
+      <input
+        appInput
+        [id]="id('height')"
+        type="text"
+        inputmode="decimal"
+        appInputFilter="decimal"
+        formControlName="height"
+        maxlength="12"
+        placeholder="Ej. 0,20"
+        [attr.aria-invalid]="fieldError('height') !== null"
+        [attr.aria-describedby]="fieldError('height') ? id('height') + '-error' : null"
+      />
+    </app-field>
+  </div>
+  <div class="volume-line">
+    <span>Volumen calculado</span
+    ><strong>{{ volume() === null ? '—' : (volume() | number: '1.3-6') + ' m³' }}</strong>
+  </div>
+</div>

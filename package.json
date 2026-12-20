@@ -1,0 +1,50 @@
+{
+  "name": "mf.interlogistico-frontend",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "configure": "node --experimental-strip-types scripts/generate-environment.ts",
+    "prestart": "npm run configure",
+    "start": "ng serve",
+    "prebuild": "npm run configure",
+    "build": "ng build",
+    "prewatch": "npm run configure",
+    "watch": "ng build --watch --configuration development",
+    "pretest": "npm run configure",
+    "test": "ng test --watch=false",
+    "test:coverage": "npm run configure && ng test --watch=false --coverage",
+    "lint": "eslint src scripts Tests",
+    "format": "prettier --write src scripts Tests *.json *.mjs *.md",
+    "format:check": "prettier --check src scripts Tests *.json *.mjs *.md"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || ^26.0.0"
+  },
+  "packageManager": "npm@10.9.9",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.0.0"
+  }
+}

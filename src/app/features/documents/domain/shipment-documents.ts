@@ -7,6 +7,11 @@ import {
 
 export type DocumentKind = 'waybill' | 'invoice';
 
+export interface DocumentPreviewRequest {
+  readonly guideNumber: number;
+  readonly kind: DocumentKind;
+}
+
 export interface DocumentContact {
   readonly documentType: string;
   readonly documentNumber: string;

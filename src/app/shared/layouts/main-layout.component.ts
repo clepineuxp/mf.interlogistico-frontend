@@ -34,6 +34,7 @@ import { ButtonComponent } from '../components/button/button.component';
             <a class="nav-link" routerLink="/envios/nuevo" routerLinkActive="active"
               >Registrar envío</a
             >
+            <a class="nav-link" routerLink="/ventas" routerLinkActive="active">Reporte de ventas</a>
             <a class="nav-link user-link" routerLink="/sesion" routerLinkActive="active">{{
               user.username
             }}</a>
@@ -90,6 +91,8 @@ import { ButtonComponent } from '../components/button/button.component';
     }
     nav {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       align-items: center;
       gap: 1.5rem;
     }

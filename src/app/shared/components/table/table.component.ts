@@ -1,4 +1,5 @@
-import { Component, InputSignal, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, InputSignal, TemplateRef, input } from '@angular/core';
 
 export interface TableColumn {
   readonly key: string;
@@ -6,11 +7,17 @@ export interface TableColumn {
 }
 
 export interface TableRow {
-  readonly [key: string]: string | number;
+  readonly [key: string]: string | number | boolean;
+}
+
+export interface TableCellContext {
+  readonly $implicit: TableRow;
+  readonly column: TableColumn;
 }
 
 @Component({
   selector: 'app-table',
+  imports: [NgTemplateOutlet],
   template: `
     <div class="ui-table-wrapper">
       <table class="ui-table">
@@ -30,7 +37,16 @@ export interface TableRow {
           @for (row of rows(); track $index) {
             <tr>
               @for (column of columns(); track column.key) {
-                <td>{{ row[column.key] }}</td>
+                <td>
+                  @if (cellTemplates()[column.key]; as template) {
+                    <ng-container
+                      [ngTemplateOutlet]="template"
+                      [ngTemplateOutletContext]="{ $implicit: row, column }"
+                    />
+                  } @else {
+                    {{ row[column.key] }}
+                  }
+                </td>
               }
             </tr>
           } @empty {
@@ -44,6 +60,9 @@ export interface TableRow {
   `,
 })
 export class TableComponent {
+  public readonly cellTemplates: InputSignal<
+    Readonly<Partial<Record<string, TemplateRef<TableCellContext>>>>
+  > = input<Readonly<Partial<Record<string, TemplateRef<TableCellContext>>>>>({});
   public readonly caption: InputSignal<string> = input.required<string>();
   public readonly columns: InputSignal<readonly TableColumn[]> =
     input.required<readonly TableColumn[]>();

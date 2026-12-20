@@ -1,6 +1,6 @@
 # MF.interlogistico-frontend · Cotizador y login
 
-Proyecto Angular `MF.interlogistico-frontend` (paquete npm privado `mf.interlogistico-frontend`) en Angular 22 con cuatro features: `quotation`, `login`, `shipments` y `documents`. La portada es un cotizador rápido público; el encabezado compartido incluye el botón **Login**. Leer `AGENTS.md` antes de trabajar en el repositorio.
+Proyecto Angular `MF.interlogistico-frontend` (paquete npm privado `mf.interlogistico-frontend`) en Angular 22 con cinco features: `quotation`, `login`, `shipments`, `documents` y `sales`. La portada es un cotizador rápido público; el encabezado compartido incluye el botón **Login**. Leer `AGENTS.md` antes de trabajar en el repositorio.
 
 ## Ejecutar
 
@@ -53,6 +53,8 @@ src/app/
     login/
       domain/  services/  layouts/  tests/
     documents/            # Remesa y factura al remitente
+      domain/  services/  layouts/  tests/
+    sales/                # Reporte de ventas y acciones de documentos
       domain/  services/  layouts/  tests/
     shipments/
       domain/  services/  layouts/  tests/
@@ -186,3 +188,17 @@ Cada vista permite revisar el documento y pulsar **Imprimir**, que abre el diál
 La vista valida la guía, muestra errores recuperables para transporte/404/409, cancela consultas al cambiar de guía o abandonar la ruta y bloquea impresión mientras carga o falta un documento. Un envío histórico sin costo permite imprimir remesa; la factura informa que no existe liquidación histórica en vez de inventar valores. Un 401 conserva la redirección al login del interceptor existente. No se crean ventas al consultar o imprimir documentos.
 
 No requiere nuevas variables de entorno ni migraciones. Reiniciar el backend actualizado para habilitar el endpoint; el frontend se ejecuta con los comandos habituales. Las pruebas de documents cubren guard, Bearer, flujo de cuatro pasos, navegación posterior al éxito, consulta sin edición, reinicio explícito desde documentos/finalización, conservación del registro ante errores de documentos, datos de ambas vistas, factura solo al remitente, precisión de tasas e importes, histórico sin costo, errores, reintento, cancelación e invocación del diálogo de impresión. La impresión física depende de la impresora seleccionada por el usuario.
+
+## HU-05 · Reporte de ventas y reimpresión
+
+La ruta protegida **/ventas**, disponible como **Reporte de ventas** en el encabezado de la sesión, muestra una vista independiente con el componente de tabla compartido. Columnas: **Número de guía (Remesa), Origen (Ciudad / Dirección), Destino (Ciudad / Dirección), Peso, Valor declarado y Acciones**. La tabla permite desplazamiento horizontal en pantallas estrechas y usa el tema en grises.
+
+La feature `sales` contiene dominio, servicio, layouts y tests. Consulta GET `/api/reportes/ventas?pagina=1&tamanoPagina=20` por shared/http y transforma el contrato al modelo en inglés. Permite recorrer todas las ventas en páginas de 20, con la guía más reciente primero, total de registros y botón **Actualizar**. Conserva estados de carga, lista vacía y errores recuperables; cancela solicitudes obsoletas al actualizar, cambiar de página o salir. Los HTTP 401 conservan la redirección al login y el JWT permanece solo en memoria.
+
+Cada fila ofrece **Imprimir Guía** e **Imprimir Factura**, que abren un **modal overlay** sobre la tabla con el documento de esa guía y un botón **Imprimir**. No se redirige al flujo de venta ni se cambia la URL `/ventas`. Al cerrar se conserva la página del reporte, sus filas y el foco en el botón que abrió el modal. Se puede cerrar con el botón Cerrar, Escape o el fondo exterior.
+
+El modal y el flujo de venta utilizan el mismo **DocumentSheetComponent**, incluidos contactos, paquete, desglose, importes y estilos A4: no existen plantillas duplicadas de guía o factura. La feature documents administra la carga, los errores, el reintento y la cancelación de consultas; shared contiene el diálogo genérico y el servicio de impresión. Al imprimir se excluyen tabla, encabezado/pie de la aplicación, fondo y controles del modal. Las rutas protegidas directas de documentos de HU-04 permanecen disponibles.
+
+Un histórico sin liquidación mantiene Imprimir Guía y muestra Imprimir Factura deshabilitado con su explicación; no se crean costos ficticios. Consultar el reporte o reimprimir no registra nuevas ventas ni recalcula importes históricos. Los datos se cargan al entrar o actualizar explícitamente; no se agregó un monitor periódico al reporte. Cerrar la vista previa conserva la página actual y no vuelve a consultar el reporte.
+
+No incorpora nuevas variables de entorno ni cambios de esquema. Reiniciar el backend actualizado para habilitar `/api/reportes/ventas`; el frontend utiliza su comando habitual. Las pruebas integradas cubren tabla compartida, todas las columnas, formato de valores, paginación, actualización/cancelación, históricos, guard/Bearer/401 y el recorrido fila → modal → impresión → cierre sin navegación ni POST de ventas, además de igualdad del contenido con el flujo de venta.

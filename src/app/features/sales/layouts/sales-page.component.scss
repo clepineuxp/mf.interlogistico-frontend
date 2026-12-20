@@ -1,0 +1,36 @@
+h1 {
+  margin: 0;
+}
+.sales-heading,
+.report-actions,
+.report-pagination,
+.sale-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.sales-heading {
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+.report-count {
+  color: var(--color-text-muted);
+}
+.report-pagination {
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+.sale-actions {
+  min-width: 145px;
+}
+.sale-actions button {
+  font-size: 0.8rem;
+  padding: 0.65rem 0.8rem;
+}
+
+@media print {
+  .report-content.preview-open {
+    display: none;
+  }
+}

@@ -1,0 +1,78 @@
+<app-main-layout [printable]="documentPreview() !== null">
+  <section class="report-content" [class.preview-open]="documentPreview() !== null">
+    <header class="sales-heading">
+      <h1>Reporte de ventas</h1>
+      <div class="report-actions">
+        <button appButton variant="secondary" (click)="refresh()">Actualizar</button>
+        <button appButton routerLink="/envios/nuevo">Registrar envío</button>
+      </div>
+    </header>
+    @if (loading()) {
+      <p role="status">Consultando ventas…</p>
+    }
+    @if (error(); as message) {
+      <section class="ui-notice" role="alert">
+        <p>{{ message }}</p>
+        <button appButton variant="secondary" (click)="refresh()">Reintentar</button>
+      </section>
+    }
+    @if (report(); as report) {
+      <p class="report-count" role="status">{{ report.total }} envíos registrados</p>
+      <app-table
+        caption="Ventas registradas"
+        [columns]="columns"
+        [rows]="rows()"
+        [cellTemplates]="{ actions }"
+        emptyText="No hay ventas en esta página."
+      />
+      <ng-template #actions let-row>
+        <div class="sale-actions">
+          <button
+            appButton
+            variant="secondary"
+            (click)="openDocument(row['guideNumber'], 'waybill')"
+            [attr.aria-label]="'Imprimir guía ' + row['guideNumber']"
+          >
+            Imprimir Guía
+          </button>
+          <button
+            appButton
+            variant="secondary"
+            (click)="openDocument(row['guideNumber'], 'invoice')"
+            [disabled]="!row['invoiceAvailable']"
+            [attr.aria-label]="'Imprimir factura ' + row['guideNumber']"
+            [title]="
+              row['invoiceAvailable']
+                ? 'Consultar factura registrada'
+                : 'Este envío no tiene una liquidación histórica registrada.'
+            "
+          >
+            Imprimir Factura
+          </button>
+        </div>
+      </ng-template>
+      <nav class="report-pagination" aria-label="Páginas del reporte de ventas">
+        <button
+          appButton
+          variant="secondary"
+          [disabled]="report.page <= 1"
+          (click)="goToPage(report.page - 1)"
+        >
+          ← Anterior
+        </button>
+        <span>Página {{ report.page }} de {{ pageCount() }}</span>
+        <button
+          appButton
+          variant="secondary"
+          [disabled]="report.page >= pageCount()"
+          (click)="goToPage(report.page + 1)"
+        >
+          Siguiente →
+        </button>
+      </nav>
+    }
+  </section>
+  @if (documentPreview(); as request) {
+    <app-document-preview [request]="request" (closed)="documentPreview.set(null)" />
+  }
+</app-main-layout>

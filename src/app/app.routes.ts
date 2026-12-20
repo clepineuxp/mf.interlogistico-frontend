@@ -63,5 +63,15 @@ export const routes: Routes = [
     data: { documentKind: 'invoice' },
     title: 'Factura de venta | Inter - Logistica',
   },
+  {
+    path: 'ventas',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/sales/layouts/sales-page.component').then(
+        (module: typeof import('./features/sales/layouts/sales-page.component')) =>
+          module.SalesPageComponent,
+      ),
+    title: 'Reporte de ventas | Inter - Logistica',
+  },
   { path: '**', redirectTo: '' },
 ];

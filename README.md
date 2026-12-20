@@ -1,10 +1,10 @@
-# MF.interlogistico-frontend · Cotizador y login
+# MF.interlogistico-frontend · Frontend
 
 Proyecto Angular `MF.interlogistico-frontend` (paquete npm privado `mf.interlogistico-frontend`) en Angular 22 con cinco features: `quotation`, `login`, `shipments`, `documents` y `sales`. La portada es un cotizador rápido público; el encabezado compartido incluye el botón **Login**. Leer `AGENTS.md` antes de trabajar en el repositorio.
 
 ## Ejecutar
 
-Requisitos: Node.js `^22.22.3`, `^24.15.0` o `^26.0.0`, npm y el backend .NET en HTTPS. Trabajar en `C:\Users\clepi\Proyectos\Interrapidisimo\frontend`.
+Requisitos: Node.js `^22.22.3`, `^24.15.0` o `^26.0.0`, npm y el backend .NET en HTTPS. Ejecutar los comandos desde la raíz del repositorio frontend.
 
 ```powershell
 npm ci
@@ -36,12 +36,15 @@ Debe ser un origen HTTPS sin credenciales, ruta, consulta o fragmento. Los coman
 
 ## Features y rutas
 
-| Feature     | Ruta            | Comportamiento                                                        |
-| ----------- | --------------- | --------------------------------------------------------------------- |
-| `quotation` | `/`             | Cotizador público por peso, medidas y valor declarado                 |
-| `login`     | `/login`        | Formulario de autenticación JWT                                       |
-| `shipments` | `/envios/nuevo` | Registro de envío con guía y desglose confirmado, protegido por guard |
-| `login`     | `/sesion`       | Consulta de sesión protegida por guard funcional                      |
+| Feature     | Ruta                           | Comportamiento                                                                         |
+| ----------- | ------------------------------ | -------------------------------------------------------------------------------------- |
+| `quotation` | `/`                            | Cotizador público por peso, medidas y valor declarado                                  |
+| `login`     | `/login`                       | Formulario de autenticación JWT                                                        |
+| `login`     | `/sesion`                      | Consulta de sesión protegida por guard funcional                                       |
+| `shipments` | `/envios/nuevo`                | Registro de envío con flujo por pasos, guía y desglose confirmado, protegido por guard |
+| `documents` | `/envios/:guideNumber/remesa`  | Vista imprimible de remesa / guía protegida por guard                                  |
+| `documents` | `/envios/:guideNumber/factura` | Vista imprimible de factura al remitente protegida por guard                           |
+| `sales`     | `/ventas`                      | Reporte paginado de ventas con reimpresión en modal, protegido por guard               |
 
 Las rutas desconocidas redirigen al cotizador. El usuario puede cotizar sin sesión. Tras autenticarse vuelve a la portada o a la ruta interna que intentaba abrir; se rechazan destinos externos. El encabezado muestra el usuario conectado, acceso a su sesión y cierre de sesión.
 
@@ -61,7 +64,7 @@ src/app/
   shared/
     auth/                 # Estado compartido, sin depender de una feature
     http/                 # Cliente HTTPS, interceptor y mensajes de error
-    components/           # Button, label, input, field y table
+    components/           # button, input, select, searchable-select, table, modal, form-step, workflow-steps, package-form, quote-summary
     layouts/              # Encabezado, navegación y pie compartidos
   configuration/
     theme/_tokens.scss
@@ -106,7 +109,7 @@ Credenciales públicas de la prueba técnica:
 
 El JWT y la identidad se mantienen únicamente en memoria mediante Signals; no se guardan en localStorage ni sessionStorage. Recargar la página requiere iniciar sesión otra vez. La expiración limpia la sesión, y la vista protegida vuelve al login. La contraseña del formulario se limpia después de autenticar.
 
-El interceptor funcional añade Bearer únicamente al origen configurado y nunca al endpoint de login ni a destinos externos. Un 401 de una operación protegida limpia el estado y redirige al login conservando la ruta de retorno, incluso si la petición salió sin token o este expiró antes de enviarse. Los errores del login, `GET /api/estado`, `GET /api/cotizaciones/parametros` y `POST /api/cotizaciones` se muestran en su vista sin redirigir ni cerrar una sesión activa; el cotizador sigue siendo público. Las excepciones públicas se identifican por operación, sin extenderse a futuras consultas de cotizaciones. Una solicitud antigua, incluso si salió anónima, no elimina una sesión más reciente. El guard protege `/sesion`; la autorización definitiva continúa en el backend.
+El interceptor funcional añade Bearer únicamente al origen configurado y nunca al endpoint de login ni a destinos externos. Un 401 de una operación protegida limpia el estado y redirige al login conservando la ruta de retorno, incluso si la petición salió sin token o este expiró antes de enviarse. Los errores del login, `GET /api/estado`, `GET /api/cotizaciones/parametros` y `POST /api/cotizaciones` se muestran en su vista sin redirigir ni cerrar una sesión activa; el cotizador sigue siendo público. Las excepciones públicas se identifican por operación, sin extenderse a futuras consultas de cotizaciones. Una solicitud antigua, incluso si salió anónima, no elimina una sesión más reciente. El guard protege `/sesion`, `/envios/nuevo`, `/envios/:guideNumber/remesa`, `/envios/:guideNumber/factura` y `/ventas`; la autorización definitiva continúa en el backend.
 
 El formulario muestra validaciones, errores de credenciales, problemas de conexión y límite de intentos. Permite mostrar/ocultar la contraseña, evita envíos duplicados y cancela la petición al abandonar la vista. Cerrar sesión borra el estado local; revocación de JWT y refresh tokens corresponden a una etapa posterior.
 
@@ -116,7 +119,7 @@ La marca visible es **Inter - Logistica**. El archivo `public/Icono.svg`, copiad
 
 `configuration/theme/_tokens.scss` define la paleta: modo claro, escala de grises y color base `#18191A`. Los estilos comunes de controles se centralizan en `styles.scss`.
 
-Los botones admiten tipo nativo y variantes primaria, secundaria e invertida. Inputs, labels y campos con mensajes de validación mantienen semántica HTML, navegación por teclado y asociaciones accesibles. La tabla compartida sigue disponible para los futuros reportes. El layout adapta las pantallas a escritorio y móvil.
+Los botones admiten tipo nativo y variantes primaria, secundaria e invertida. Inputs, labels y campos con mensajes de validación mantienen semántica HTML, navegación por teclado y asociaciones accesibles. La tabla compartida (`TableComponent`) y el modal nativo compartido (`ModalComponent`) soportan el reporte de ventas y la vista previa imprimible de documentos. El layout adapta las pantallas a escritorio y móvil.
 
 ## Verificación
 
@@ -131,7 +134,7 @@ Vitest se ejecuta con el builder oficial de Angular. Se exige al menos 91% de se
 
 La compilación de producción queda en `dist/MF.interlogistico-frontend/browser`. Configurar el servidor estático para que las rutas de la SPA se resuelvan con `index.html`.
 
-Pendiente: reporte de ventas y reimpresión desde su grid (HU-05). Registro, cotización, guía, desglose confirmado y documentos imprimibles de HU-04 están implementados. Referencias: [interceptores funcionales](https://angular.dev/guide/http/interceptors) y [guards de Angular](https://angular.dev/guide/routing/route-guards).
+HU-01 a HU-05 están implementadas. Fuera del alcance de las historias solicitadas: administración de usuarios y facturación electrónica fiscal. Referencias: [interceptores funcionales](https://angular.dev/guide/http/interceptors) y [guards de Angular](https://angular.dev/guide/routing/route-guards).
 
 ## Refinamiento del flujo de HU-02
 
@@ -202,3 +205,11 @@ El modal y el flujo de venta utilizan el mismo **DocumentSheetComponent**, inclu
 Un histórico sin liquidación mantiene Imprimir Guía y muestra Imprimir Factura deshabilitado con su explicación; no se crean costos ficticios. Consultar el reporte o reimprimir no registra nuevas ventas ni recalcula importes históricos. Los datos se cargan al entrar o actualizar explícitamente; no se agregó un monitor periódico al reporte. Cerrar la vista previa conserva la página actual y no vuelve a consultar el reporte.
 
 No incorpora nuevas variables de entorno ni cambios de esquema. Reiniciar el backend actualizado para habilitar `/api/reportes/ventas`; el frontend utiliza su comando habitual. Las pruebas integradas cubren tabla compartida, todas las columnas, formato de valores, paginación, actualización/cancelación, históricos, guard/Bearer/401 y el recorrido fila → modal → impresión → cierre sin navegación ni POST de ventas, además de igualdad del contenido con el flujo de venta.
+
+## Decisiones arquitectónicas y justificación
+
+- **Arquitectura modular por feature (DDD), Standalone Components e `inject()`:** cada capacidad (`quotation`, `login`, `shipments`, `documents`, `sales`) encapsula su `domain`, `services`, `layouts` y `tests`, consumiendo únicamente `shared/http` como punto único hacia la API. Los contratos de transporte conservan los nombres en español del backend y se mapean al entrar a cada feature hacia modelos internos en inglés con tipos explícitos.
+- **Reactividad con Signals y aritmética decimal exacta con `BigInt`:** `signal()`, `computed()` y `effect()` controlan estado, validaciones, volumen, estimación reactiva y expiración de sesión. El cálculo preliminar usa enteros escalados `BigInt` con redondeo `AwayFromZero` para coincidir con el backend sin errores de punto flotante binario, manteniendo el principio de **cero confianza en el cliente**: toda confirmación y registro provienen del servidor.
+- **JWT exclusivamente en memoria (`SessionStore`):** se evita persistir el token en `localStorage` o `sessionStorage` para reducir la exposición ante XSS. Como contrapartida consciente, recargar la página exige autenticarse nuevamente. El interceptor funcional adjunta `Bearer` únicamente al origen HTTPS configurado y nunca al endpoint de login ni a destinos externos.
+- **Actualización periódica de parámetros cada 5 segundos y al recuperar foco:** `QuoteParametersMonitorService` detecta cambios realizados directamente en SQL Server sin recargar la página ni sobrescribir formularios en edición ni cobros históricos ya guardados. Esta estrategia de polling fue aceptada expresamente como criterio de cierre de HU-03.
+- **Reutilización de `DocumentSheetComponent` y modal nativo compartido:** el flujo de venta (HU-04) y la reimpresión desde `/ventas` (HU-05) renderizan exactamente el mismo componente de remesa/factura y estilos A4, evitando plantillas duplicadas. El diálogo nativo compartido gestiona Escape, cierre por fondo, restauración de foco y exclusión de controles al imprimir.

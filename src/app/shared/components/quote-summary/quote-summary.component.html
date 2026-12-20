@@ -44,7 +44,7 @@
           <dd>{{ quotation.grossAmount | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}</dd>
         </div>
         <div>
-          <dt>Valor declarado ({{ quotation.surchargeRate | percent: '1.0-1' }})</dt>
+          <dt>Valor declarado ({{ quotation.surchargeRate | percent: '1.0-4' }})</dt>
           <dd>
             {{ quotation.declaredValueSurcharge | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
           </dd>
@@ -54,7 +54,7 @@
           <dd>{{ quotation.subtotal | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}</dd>
         </div>
         <div>
-          <dt>IVA ({{ quotation.vatRate | percent: '1.0-1' }})</dt>
+          <dt>IVA ({{ quotation.vatRate | percent: '1.0-4' }})</dt>
           <dd>{{ quotation.vat | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}</dd>
         </div>
       </dl>

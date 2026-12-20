@@ -1,4 +1,6 @@
 import {
+  DeclaredValueRange,
+  sameQuoteParameters,
   QuoteInput,
   QuoteResult,
   calculateEstimate,
@@ -64,4 +66,124 @@ describe('Quick quotation calculations', (): void => {
   ])('rejects invalid package $declaredValue', (input: QuoteInput): void => {
     expect(calculateEstimate(input, quoteParameters)).toBeNull();
   });
+});
+
+describe('Quotation parameter comparison', (): void => {
+  it('detects changes in every price, limit and range and accepts equal values', (): void => {
+    expect(sameQuoteParameters(null, quoteParameters)).toBe(false);
+    expect(sameQuoteParameters(quoteParameters, { ...quoteParameters })).toBe(true);
+    const fields: readonly (
+      | 'baseFare'
+      | 'baseWeight'
+      | 'additionalKilogramFare'
+      | 'maximumDeclaredValue'
+      | 'maximumVolume'
+      | 'vatRate'
+    )[] = [
+      'baseFare',
+      'baseWeight',
+      'additionalKilogramFare',
+      'maximumDeclaredValue',
+      'maximumVolume',
+      'vatRate',
+    ];
+    for (const field of fields) {
+      expect(
+        sameQuoteParameters(quoteParameters, {
+          ...quoteParameters,
+          [field]: quoteParameters[field] + 1,
+        }),
+      ).toBe(false);
+    }
+    expect(sameQuoteParameters(quoteParameters, { ...quoteParameters, ranges: [] })).toBe(false);
+    const rangeFields: readonly ('from' | 'to' | 'rate')[] = ['from', 'to', 'rate'];
+    for (const field of rangeFields) {
+      expect(
+        sameQuoteParameters(quoteParameters, {
+          ...quoteParameters,
+          ranges: quoteParameters.ranges.map(
+            (range: DeclaredValueRange, index: number): DeclaredValueRange =>
+              index === 0 ? { ...range, [field]: range[field] + 1 } : range,
+          ),
+        }),
+      ).toBe(false);
+    }
+  });
+});
+
+describe('Money rounding parity with backend decimals', (): void => {
+  it.each([
+    {
+      weight: 5,
+      extraFare: 2000,
+      surcharge: 0.015,
+      vat: 0.19,
+      gross: 1001,
+      charge: 15.02,
+      tax: 193.04,
+      total: 1209.06,
+    },
+    {
+      weight: 5.005,
+      extraFare: 2000,
+      surcharge: 0.015,
+      vat: 0.19,
+      gross: 1011,
+      charge: 15.17,
+      tax: 194.97,
+      total: 1221.14,
+    },
+    {
+      weight: 5,
+      extraFare: 2000,
+      surcharge: 0,
+      vat: 0.015,
+      gross: 1001,
+      charge: 0,
+      tax: 15.02,
+      total: 1016.02,
+    },
+    {
+      weight: 5.5,
+      extraFare: 2.01,
+      surcharge: 0,
+      vat: 0,
+      gross: 1002.01,
+      charge: 0,
+      tax: 0,
+      total: 1002.01,
+    },
+  ])(
+    'rounds positive half cents consistently: $weight kg, $surcharge surcharge',
+    (test: {
+      weight: number;
+      extraFare: number;
+      surcharge: number;
+      vat: number;
+      gross: number;
+      charge: number;
+      tax: number;
+      total: number;
+    }): void => {
+      const result: QuoteResult | null = calculateEstimate(
+        { weight: test.weight, length: 0.4, width: 0.3, height: 0.2, declaredValue: 80000 },
+        {
+          ...quoteParameters,
+          baseFare: 1001,
+          additionalKilogramFare: test.extraFare,
+          vatRate: test.vat,
+          ranges: quoteParameters.ranges.map(
+            (range: DeclaredValueRange, index: number): DeclaredValueRange =>
+              index === 0 ? { ...range, rate: test.surcharge } : range,
+          ),
+        },
+      );
+      expect(result).toMatchObject({
+        grossAmount: test.gross,
+        declaredValueSurcharge: test.charge,
+        vat: test.tax,
+        total: test.total,
+      });
+    },
+  );
 });

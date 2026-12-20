@@ -47,6 +47,29 @@ describe('Shipment registration', (): void => {
   });
   afterEach((): void => http.verify());
 
+  it('recalculates registration before submitting with suggested equal dimensions', async (): Promise<void> => {
+    loadCatalog();
+    await fillForm();
+    page.form.controls.package.patchValue({ length: '', width: '', height: '' });
+    await fixture.whenStable();
+    expect(page.estimate()).toBeNull();
+    element.querySelector<HTMLInputElement>('#shipment-weight')!.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(page.form.controls.package.controls.length.value).toBe('0.288');
+    expect(page.estimate()?.total).toBe(54085.5);
+    page.submit();
+    const request: TestRequest = http.expectOne(host + '/api/envios');
+    expect(request.request.body.paquete.largo).toBe(0.288);
+    expect(request.request.body.paquete.peso).toBe(4);
+    request.flush(shipmentResponse());
+    await fixture.whenStable();
+    expect(page.form.disabled).toBe(true);
+    const before: string = JSON.stringify(page.form.getRawValue());
+    element.querySelector<HTMLInputElement>('#shipment-weight')!.dispatchEvent(new Event('blur'));
+    expect(JSON.stringify(page.form.getRawValue())).toBe(before);
+    expect(page.registered()?.guideNumber).toBe(1000001);
+  });
+
   it('loads a catalog, exposes separate accessible fields and validates before sending', async (): Promise<void> => {
     expect(page.loading()).toBe(true);
     expect(page.volume()).toBeNull();
@@ -452,6 +475,79 @@ describe('Shipment registration', (): void => {
     expect(element.querySelector('app-quote-summary')?.textContent).toContain('TU COTIZACIÓN');
     expect(element.querySelector<HTMLButtonElement>('#sender-toggle')?.disabled).toBe(false);
     expect(page.displayedQuote()).toBeNull();
+  });
+
+  it('refreshes tariffs and admission limits without reloading cities or clearing contacts', async (): Promise<void> => {
+    loadCatalog();
+    await fillForm();
+    window.dispatchEvent(new Event('focus'));
+    http
+      .expectOne(host + '/api/cotizaciones/parametros')
+      .flush({ ...parametersResponse, tarifaBase: 60000, tasaIva: 0.1 });
+    await fixture.whenStable();
+    expect(page.estimate()?.total).toBe(66660);
+    expect(page.form.getRawValue()).toEqual(shipmentDraft());
+    http.expectNone(host + '/api/ciudades');
+    window.dispatchEvent(new Event('focus'));
+    http
+      .expectOne(host + '/api/cotizaciones/parametros')
+      .flush({ ...parametersResponse, volumenMaximo: 0.02 });
+    await fixture.whenStable();
+    expect(page.estimate()).toBeNull();
+    expect(page.restriction()).toContain('volumen');
+    page.submit();
+    http.expectNone(host + '/api/envios');
+    window.dispatchEvent(new Event('focus'));
+    http
+      .expectOne(host + '/api/cotizaciones/parametros')
+      .flush({ ...parametersResponse, valorDeclaradoMaximo: 70000 });
+    await fixture.whenStable();
+    expect(page.restriction()).toContain('declarado');
+    window.dispatchEvent(new Event('focus'));
+    http.expectOne(host + '/api/cotizaciones/parametros').flush(parametersResponse);
+    await fixture.whenStable();
+    expect(page.estimate()?.total).toBe(54085.5);
+    expect(page.form.getRawValue().sender.firstName).toBe('María');
+  });
+
+  it('recovers from refresh failures and cancels polling around catalog retry and completed registration', async (): Promise<void> => {
+    loadCatalog();
+    await fillForm();
+    window.dispatchEvent(new Event('focus'));
+    http
+      .expectOne(host + '/api/cotizaciones/parametros')
+      .flush({}, { status: 503, statusText: 'Unavailable' });
+    await fixture.whenStable();
+    expect(page.catalogError()).toContain('actualizar');
+    expect(page.estimate()).toBeNull();
+    page.submit();
+    http.expectNone(host + '/api/envios');
+    window.dispatchEvent(new Event('focus'));
+    http.expectOne(host + '/api/cotizaciones/parametros').flush(parametersResponse);
+    await fixture.whenStable();
+    expect(page.catalogError()).toBeNull();
+    window.dispatchEvent(new Event('focus'));
+    const beforeReload: TestRequest = http.expectOne(host + '/api/cotizaciones/parametros');
+    page.loadCatalog();
+    expect(beforeReload.cancelled).toBe(true);
+    page.submit();
+    http.expectNone(host + '/api/envios');
+    http.expectOne(host + '/api/ciudades').flush(cityResponses);
+    http.expectOne(host + '/api/cotizaciones/parametros').flush(parametersResponse);
+    await fixture.whenStable();
+    window.dispatchEvent(new Event('focus'));
+    const beforeRegistration: TestRequest = http.expectOne(host + '/api/cotizaciones/parametros');
+    page.submit();
+    expect(beforeRegistration.cancelled).toBe(true);
+    window.dispatchEvent(new Event('focus'));
+    http.expectNone(host + '/api/cotizaciones/parametros');
+    http.expectOne(host + '/api/envios').flush(shipmentResponse());
+    await fixture.whenStable();
+    window.dispatchEvent(new Event('focus'));
+    http.expectNone(host + '/api/cotizaciones/parametros');
+    expect(page.displayedQuote()?.total).toBe(54085.5);
+    expect(page.registered()?.guideNumber).toBe(1000001);
+    expect(page.form.disabled).toBe(true);
   });
 
   function loadCatalog(): void {

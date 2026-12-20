@@ -40,6 +40,10 @@
   gap: 1rem;
 }
 .confirmation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
   margin-bottom: 1.5rem;
 }
 .confirmation strong {
@@ -67,6 +71,7 @@
 .confirmation-message {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 1rem;
 }
 .confirmation-icon {

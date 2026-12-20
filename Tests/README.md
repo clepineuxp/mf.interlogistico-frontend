@@ -1,8 +1,8 @@
 # Pruebas
 
-`npm run test:coverage` ejecuta Vitest con el builder oficial de Angular. `vitest.config.ts` establece mínimos del 91% para sentencias, ramas, funciones y líneas. `angular.json` descubre las pruebas compartidas y las de las dos features.
+`npm run test:coverage` ejecuta Vitest con el builder oficial de Angular. `vitest.config.ts` establece mínimos del 91% para sentencias, ramas, funciones y líneas. `angular.json` descubre las pruebas compartidas y las de las tres features.
 
-- `features/quotation/tests`: carpeta reservada para una historia posterior.
+- `features/quotation/tests`: ejemplos del enunciado, límites, decimales, carga de tarifas, estimación, respuesta del servidor, errores y cancelación de resultados desactualizados.
 - `features/login/tests`: contratos de autenticación, validaciones, contraseña visible, duplicados, retorno seguro, sesión protegida, cierre y expiración.
 - `session-store.spec.ts`: estado en memoria, expiración, reemplazo y limpieza de temporizadores.
 - `auth-interceptor.spec.ts`: Bearer solo para el backend, redirección por 401 con y sin token, expiración antes del envío y durante la petición, login y cotizador públicos, 403 y conservación de sesiones nuevas ante respuestas de solicitudes anteriores autenticadas o anónimas.
@@ -12,3 +12,13 @@
 Las fixtures de `Tests/fixtures` contienen exclusivamente datos de prueba. Los precios reales llegan desde el backend; no se usan fixtures durante la ejecución de la aplicación.
 
 La cobertura incluye `src/app/**/*.ts`, excepto pruebas y constantes generadas desde `.env`. No se excluyen servicios, componentes, rutas, guards, interceptores ni lógica de cálculo. Los reportes HTML y LCOV se generan en `coverage/`.
+
+- features/shipments/tests: contratos de remitente/destinatario, documentos por tipo, nombres Unicode, decimales, catálogo, límites, registro, rechazo del servidor, duplicados y cancelación al salir.
+- input-filter.spec.ts: controles de teclado, pegado, selección, precisión decimal, composición y atajos.
+- routing.spec.ts también verifica la protección de /envios/nuevo y el envío de Bearer al catálogo.
+
+- searchable-select.spec.ts: búsqueda sin tildes, selección obligatoria, teclado, accesibilidad, reinicio y estado deshabilitado.
+- shipments: avance y colapso de secciones, enfoque de campos incompletos, conservación de datos y desglose reactivo con parámetros del servidor.
+- quotation: pruebas existentes verifican que la extracción de componentes y cálculo compartidos conserva el cotizador público.
+
+- shipments: guía real de la respuesta, enfoque de la confirmación, bloqueo de encabezados/controles tras éxito, reinicio explícito y resumen con tarifas confirmadas diferentes de la estimación. Cambios posteriores del borrador no borran el éxito ni alteran el cobro guardado; el cliente no envía consecutivos ni importes.

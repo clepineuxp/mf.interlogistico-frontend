@@ -2,4 +2,46 @@
   <section class="quote-intro">
     <h1>Simula tu envio</h1>
   </section>
+  @if (parametersError(); as message) {
+    <div class="ui-notice quote-notice" role="alert">
+      <p>{{ message }}</p>
+      <button appButton variant="secondary" (click)="loadParameters()" [disabled]="loading()">
+        Reintentar
+      </button>
+    </div>
+  }
+  <div class="quote-layout">
+    <section class="package-card" aria-labelledby="package-title">
+      <div class="section-title">
+        <span class="step-number" aria-hidden="true">01</span>
+        <div>
+          <h2 id="package-title">Tu paquete</h2>
+          <p>Ingresa el peso, las medidas y el valor declarado.</p>
+        </div>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="pending()">
+        <app-package-form [form]="form" [parameters]="parameters()" [volume]="volume()" />
+        @if (restriction(); as message) {
+          <p class="ui-notice" role="alert">{{ message }}</p>
+        }
+        @if (requestError(); as message) {
+          <p class="ui-notice" role="alert">{{ message }}</p>
+        }
+        <button
+          appButton
+          type="submit"
+          class="quote-submit"
+          [disabled]="loading() || parameters() === null || pending()"
+        >
+          {{ pending() ? 'Calculando…' : 'Calcular cotización' }}<span aria-hidden="true">→</span>
+        </button>
+        <p class="form-note">No necesitas iniciar sesión para cotizar.</p>
+      </form>
+    </section>
+    <app-quote-summary
+      [result]="result()"
+      [confirmed]="confirmed() !== null"
+      [loading]="loading()"
+    />
+  </div>
 </app-main-layout>

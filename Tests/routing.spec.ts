@@ -6,7 +6,8 @@ import { AppComponent } from '../src/app/app.component';
 import { appConfig } from '../src/app/app.config';
 import { API_HOST } from '../src/app/configuration/api-host.token';
 import { SessionStore } from '../src/app/shared/auth/session.store';
-import { accessSession, testUser } from './fixtures/api.fixtures';
+import { accessSession, parametersResponse, testUser } from './fixtures/api.fixtures';
+import { cityResponses } from './fixtures/shipment.fixtures';
 
 describe('Public quotation and login routes', (): void => {
   let http: HttpTestingController;
@@ -26,6 +27,7 @@ describe('Public quotation and login routes', (): void => {
   it('uses the public quotation as home and redirects unknown routes', async (): Promise<void> => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/unknown');
+    http.expectOne(`${host}/api/cotizaciones/parametros`).flush(parametersResponse);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(
       'Simula tu envio',
     );
@@ -55,5 +57,28 @@ describe('Public quotation and login routes', (): void => {
 
   it('creates the application root without starting a feature unnecessarily', (): void => {
     expect(TestBed.createComponent(AppComponent).componentInstance).toBeInstanceOf(AppComponent);
+  });
+
+  it('protects shipment registration, restores its destination and loads catalogs with Bearer', async (): Promise<void> => {
+    const harness: RouterTestingHarness = await RouterTestingHarness.create();
+    const router: Router = TestBed.inject(Router);
+    await harness.navigateByUrl('/envios/nuevo');
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/envios/nuevo');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(
+      'Iniciar sesión',
+    );
+    TestBed.inject(SessionStore).set(accessSession());
+    await harness.navigateByUrl('/envios/nuevo');
+    const request: import('@angular/common/http/testing').TestRequest = http.expectOne(
+      host + '/api/ciudades',
+    );
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test-access-token');
+    request.flush(cityResponses);
+    http.expectOne(host + '/api/cotizaciones/parametros').flush(parametersResponse);
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(
+      'Registrar envío',
+    );
+    expect(harness.routeNativeElement?.querySelectorAll('app-shipment-contact')).toHaveLength(2);
   });
 });

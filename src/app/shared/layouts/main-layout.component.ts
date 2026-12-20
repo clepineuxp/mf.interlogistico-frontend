@@ -30,6 +30,9 @@ import { ButtonComponent } from '../components/button/button.component';
             >Cotizador</a
           >
           @if (session.user(); as user) {
+            <a class="nav-link" routerLink="/envios/nuevo" routerLinkActive="active"
+              >Registrar envío</a
+            >
             <a class="nav-link user-link" routerLink="/sesion" routerLinkActive="active">{{
               user.username
             }}</a>

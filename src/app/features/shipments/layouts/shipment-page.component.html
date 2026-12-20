@@ -1,0 +1,149 @@
+<app-main-layout>
+  <header class="shipment-intro"><h1>Registrar envío</h1></header>
+  @if (registered(); as result) {
+    <section class="ui-panel confirmation" role="status" tabindex="-1">
+      <p class="confirmation-message">
+        <svg class="confirmation-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="13" stroke="currentColor" stroke-width="2.5" />
+          <path
+            d="m9 16 5 5 9-10"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span
+          >La guía <strong>{{ result.guideNumber }}</strong> se generó exitosamente</span
+        >
+      </p>
+      <button appButton variant="secondary" type="button" (click)="reset()">
+        Registrar otro envío
+      </button>
+    </section>
+  }
+  @if (loading()) {
+    <p role="status">Cargando ciudades y tarifas…</p>
+  }
+  @if (catalogError(); as message) {
+    <div class="ui-notice" role="alert">
+      <p>{{ message }}</p>
+      <button appButton variant="secondary" (click)="loadCatalog()" [disabled]="loading()">
+        Reintentar
+      </button>
+    </div>
+  }
+  @if (catalog(); as catalog) {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="pending()">
+      <div class="shipment-flow">
+        <fieldset class="registration-fields" [disabled]="pending() || registered() !== null">
+          <app-form-step
+            stepId="sender"
+            title="Remitente · Origen"
+            [locked]="pending() || registered() !== null"
+            [expanded]="activeSection() === 'sender'"
+            [complete]="isComplete('sender')"
+            [invalid]="attempted() && !isComplete('sender')"
+            [summary]="sectionSummary('sender')"
+            (toggled)="toggle('sender')"
+          >
+            <app-shipment-contact
+              prefix="sender"
+              [form]="form.controls.sender"
+              [cities]="catalog.cities"
+              (ready)="contactReady('sender')"
+            />
+            <button
+              appButton
+              variant="secondary"
+              type="button"
+              class="continue-step"
+              (click)="advance('sender')"
+            >
+              Continuar al destinatario <span aria-hidden="true">→</span>
+            </button>
+          </app-form-step>
+          <app-form-step
+            stepId="recipient"
+            title="Destinatario · Destino"
+            [locked]="pending() || registered() !== null"
+            [expanded]="activeSection() === 'recipient'"
+            [complete]="isComplete('recipient')"
+            [invalid]="attempted() && !isComplete('recipient')"
+            [summary]="sectionSummary('recipient')"
+            (toggled)="toggle('recipient')"
+          >
+            <app-shipment-contact
+              prefix="recipient"
+              [form]="form.controls.recipient"
+              [cities]="catalog.cities"
+              (ready)="contactReady('recipient')"
+            />
+            <button
+              appButton
+              variant="secondary"
+              type="button"
+              class="continue-step"
+              (click)="advance('recipient')"
+            >
+              Continuar al paquete <span aria-hidden="true">→</span>
+            </button>
+          </app-form-step>
+          <app-form-step
+            stepId="package"
+            title="Paquete"
+            [locked]="pending() || registered() !== null"
+            [expanded]="activeSection() === 'package'"
+            [complete]="isComplete('package')"
+            [invalid]="attempted() && !isComplete('package')"
+            [summary]="sectionSummary('package')"
+            (toggled)="toggle('package')"
+          >
+            <app-package-form
+              prefix="shipment"
+              [form]="form.controls.package"
+              [parameters]="catalog.parameters"
+              [volume]="volume()"
+            />
+            @if (restriction(); as message) {
+              <p class="ui-notice" role="alert">{{ message }}</p>
+            }
+            <button
+              appButton
+              variant="secondary"
+              type="button"
+              class="continue-step"
+              (click)="advance('package')"
+            >
+              Listo <span aria-hidden="true">✓</span>
+            </button>
+          </app-form-step>
+        </fieldset>
+        <app-quote-summary
+          class="shipment-summary"
+          headingId="shipment-summary-title"
+          [result]="displayedQuote()"
+          [settled]="registered() !== null"
+          [billingDetails]="registered()?.billing ?? null"
+          [loading]="loading()"
+        />
+        <div class="registration-actions">
+          @if (incompleteMessage(); as message) {
+            <p class="ui-notice incomplete-message" role="alert">{{ message }}</p>
+          }
+          @if (error(); as message) {
+            <p class="ui-notice" role="alert">{{ message }}</p>
+          }
+          <button
+            appButton
+            type="submit"
+            class="register-submit"
+            [disabled]="pending() || registered() !== null"
+          >
+            {{ pending() ? 'Registrando…' : 'Registrar envío' }} <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+</app-main-layout>

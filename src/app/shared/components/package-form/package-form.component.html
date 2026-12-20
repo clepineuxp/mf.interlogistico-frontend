@@ -8,6 +8,7 @@
         inputmode="decimal"
         appInputFilter="decimal"
         formControlName="weight"
+        (blur)="suggestMissingValues()"
         maxlength="12"
         placeholder="Ej. 4"
         [attr.aria-invalid]="fieldError('weight') !== null"
@@ -54,6 +55,7 @@
         inputmode="decimal"
         appInputFilter="decimal"
         formControlName="length"
+        (blur)="suggestMissingValues()"
         maxlength="12"
         placeholder="Ej. 0,40"
         [attr.aria-invalid]="fieldError('length') !== null"
@@ -68,6 +70,7 @@
         inputmode="decimal"
         appInputFilter="decimal"
         formControlName="width"
+        (blur)="suggestMissingValues()"
         maxlength="12"
         placeholder="Ej. 0,30"
         [attr.aria-invalid]="fieldError('width') !== null"
@@ -82,6 +85,7 @@
         inputmode="decimal"
         appInputFilter="decimal"
         formControlName="height"
+        (blur)="suggestMissingValues()"
         maxlength="12"
         placeholder="Ej. 0,20"
         [attr.aria-invalid]="fieldError('height') !== null"
@@ -89,6 +93,16 @@
       />
     </app-field>
   </div>
+  @if (approximation(); as suggestion) {
+    <p class="field-hint" role="status" [id]="id('approximation-hint')">
+      @if (suggestion.kind === 'weight') {
+        Peso aproximado a partir del volumen del paquete.
+      } @else {
+        Medidas aproximadas con largo, ancho y alto iguales.
+      }
+      Revisa y ajusta los valores según tu paquete real.
+    </p>
+  }
   <div class="volume-line">
     <span>Volumen calculado</span
     ><strong>{{ volume() === null ? '—' : (volume() | number: '1.3-6') + ' m³' }}</strong>

@@ -148,3 +148,27 @@ El componente compartido de desglose pasa de estimación a resumen del cobro reg
 Actualizar y reiniciar el backend antes de utilizar esta pantalla: el contrato de registro y el esquema SQL incorporan campos nuevos. El backend aplica las migraciones en desarrollo; no se debe mantener la versión anterior atendiendo registros durante la actualización.
 
 **Alcance del cierre de HU-02:** registro de envíos con cálculo y componentes compartidos adelantados de HU-03, y guía consecutiva y resumen confirmado adelantados de HU-04 por solicitud expresa. No implica factura ni toda HU-04 implementada.
+
+## HU-03 · Tarifas actualizadas y precisión del cálculo
+
+El cotizador público y el registro de envíos observan los parámetros mediante un monitor compartido de shared/services, consumiendo exclusivamente shared/http. Con la página visible se consulta cada cinco segundos y al volver a la ventana o pestaña. El backend lee SQL en cada solicitud; la interfaz detecta cambios en la siguiente actualización, sin recompilar ni recargar la página. La actualización es por consultas periódicas, no por notificaciones push de SQL Server.
+
+Solo se actualizan precios y límites; se conservan ciudades, remitente, destinatario y paquete. Si una tarifa o rango cambia, el cotizador descarta la confirmación anterior y recalcula la estimación mediante Signals. Una respuesta idéntica conserva la confirmación. La actualización no solapa solicitudes; antes de una recarga manual, cotización o registro se cancela la consulta de tarifas pendiente. No se consulta mientras la pestaña está oculta, mientras se confirma la operación ni después de registrar el envío. Al abandonar la ruta se liberan temporizadores, eventos y peticiones.
+
+Si falla la consulta de tarifas, se muestra un error recuperable y se bloquea el cálculo/registro con estimaciones desactualizadas. Las consultas siguientes permiten recuperarse automáticamente; Reintentar conserva los campos. El cobro de un envío registrado permanece asociado a la respuesta del servidor y no se recalcula con tarifas posteriores.
+
+La estimación usa enteros escalados BigInt para multiplicar importes y porcentajes: dos decimales monetarios, tres de peso y seis de tasa, según la precisión del esquema SQL. El redondeo positivo coincide con decimal.Round AwayFromZero del backend, evitando errores binarios de medio centavo. Precios, porcentajes, base de peso y límites siempre proceden de la API; las precisiones de almacenamiento no son tarifas fijas. El resultado definitivo continúa siendo el calculado y guardado por el servidor.
+
+.gitattributes mantiene finales de línea LF para que el formato sea consistente también al cambiar de rama en Windows.
+
+La ventana de actualización de cinco segundos fue aceptada expresamente por el usuario como criterio de cierre de HU-03. El desglose compartido muestra recargo e IVA con hasta cuatro decimales porcentuales, equivalentes a los seis decimales de los coeficientes SQL: por ejemplo, 1,2345% y 19,55%. Se omiten ceros finales innecesarios (19% y 1,5% mantienen su presentación habitual). Esta precisión se aplica a cotizaciones y a comprobantes de envíos registrados, manteniendo los importes monetarios a dos decimales.
+
+## Sugerencias de datos del paquete
+
+El formulario compartido completa datos al salir del campo de peso o de una medida. Si el peso está vacío y las tres medidas son válidas, sugiere un peso equivalente volumétrico. Si hay peso válido y **las tres medidas están vacías**, sugiere largo, ancho y alto iguales (cubo 1:1:1). Si ya existe cualquier medida, se conserva y no se completan las otras dos. Nunca se sobrescriben datos, incluso cuando un valor existente es inválido. El valor declarado se conserva.
+
+El divisor `factorVolumetrico` procede de los parámetros SQL del backend; no hay factor fijo en Angular. Con campos en metros: `peso = largo × ancho × alto × 1 000 000 / factor` y `lado = raíz cúbica(peso × factor / 1 000 000)`. Las sugerencias se redondean a tres decimales, se identifican como aproximadas y pueden editarse. No estiman el peso físico real. El usuario debe revisar el paquete; siguen vigentes las restricciones de volumen y valor declarado y la validación final del servidor.
+
+La actualización del formulario recalcula inmediatamente el desglose tanto en cotización pública como en registro de envíos. El autocompletado no envía solicitudes ni registra ventas. No actúa con controles deshabilitados, sin parámetro válido, con fuentes inválidas ni cuando el resultado redondeado es cero o queda fuera del rango de entrada. Tras registrar se mantiene el formulario bloqueado y el cobro histórico. Borrar o modificar los valores sugeridos retira su aviso; los datos pueden volver a sugerirse si se cumplen las condiciones de vacío.
+
+El parámetro cambia mediante SQL y se recoge con el monitor existente cada cinco segundos, sin sobrescribir campos completos. Si se usa temporalmente un backend anterior que todavía no expone el factor, el ingreso manual y el cotizador siguen disponibles, pero no hay sugerencias hasta actualizar y reiniciar el backend.

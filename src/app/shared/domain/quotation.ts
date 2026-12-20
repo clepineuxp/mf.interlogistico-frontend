@@ -31,6 +31,7 @@ export interface QuoteParameters {
   readonly maximumDeclaredValue: number;
   readonly maximumVolume: number;
   readonly vatRate: number;
+  readonly volumetricFactor: number | null;
   readonly ranges: readonly DeclaredValueRange[];
 }
 
@@ -52,6 +53,7 @@ export interface QuoteParametersResponse {
   readonly valorDeclaradoMaximo: number;
   readonly volumenMaximo: number;
   readonly tasaIva: number;
+  readonly factorVolumetrico?: number;
   readonly rangos: readonly {
     readonly desdeExclusivo: number;
     readonly hastaIncluido: number;
@@ -78,6 +80,7 @@ export function mapQuoteParameters(response: QuoteParametersResponse): QuotePara
     maximumDeclaredValue: response.valorDeclaradoMaximo,
     maximumVolume: response.volumenMaximo,
     vatRate: response.tasaIva,
+    volumetricFactor: response.factorVolumetrico ?? null,
     ranges: response.rangos.map(
       (range: QuoteParametersResponse['rangos'][number]): DeclaredValueRange => ({
         from: range.desdeExclusivo,
@@ -86,6 +89,26 @@ export function mapQuoteParameters(response: QuoteParametersResponse): QuotePara
       }),
     ),
   };
+}
+
+export function sameQuoteParameters(left: QuoteParameters | null, right: QuoteParameters): boolean {
+  return (
+    left !== null &&
+    left.baseFare === right.baseFare &&
+    left.baseWeight === right.baseWeight &&
+    left.additionalKilogramFare === right.additionalKilogramFare &&
+    left.maximumDeclaredValue === right.maximumDeclaredValue &&
+    left.maximumVolume === right.maximumVolume &&
+    left.vatRate === right.vatRate &&
+    left.volumetricFactor === right.volumetricFactor &&
+    left.ranges.length === right.ranges.length &&
+    left.ranges.every(
+      (range: DeclaredValueRange, index: number): boolean =>
+        range.from === right.ranges[index].from &&
+        range.to === right.ranges[index].to &&
+        range.rate === right.ranges[index].rate,
+    )
+  );
 }
 
 export function parseQuoteDraft(draft: QuoteDraft): QuoteInput {
@@ -125,27 +148,42 @@ export function calculateEstimate(
   if (range === undefined) {
     return null;
   }
-  const grossAmount: number = roundMoney(
-    parameters.baseFare +
-      Math.max(0, input.weight - parameters.baseWeight) * parameters.additionalKilogramFare,
+  // Match SQL precision (3 weight decimals, 2 money decimals, 6 rate decimals)
+  // and decimal.Round(..., AwayFromZero) without binary floating point products.
+  const extraWeight: bigint = scaledUnits(input.weight, 3) - scaledUnits(parameters.baseWeight, 3);
+  const grossCents: bigint =
+    scaledUnits(parameters.baseFare, 2) +
+    roundPositiveFraction(
+      (extraWeight > 0n ? extraWeight : 0n) * scaledUnits(parameters.additionalKilogramFare, 2),
+      1000n,
+    );
+  const surchargeCents: bigint = roundPositiveFraction(
+    grossCents * scaledUnits(range.rate, 6),
+    1000000n,
   );
-  const declaredValueSurcharge: number = roundMoney(grossAmount * range.rate);
-  const subtotal: number = roundMoney(grossAmount + declaredValueSurcharge);
-  const vat: number = roundMoney(subtotal * parameters.vatRate);
+  const subtotalCents: bigint = grossCents + surchargeCents;
+  const vatCents: bigint = roundPositiveFraction(
+    subtotalCents * scaledUnits(parameters.vatRate, 6),
+    1000000n,
+  );
   return {
     volume,
-    grossAmount,
+    grossAmount: Number(grossCents) / 100,
     surchargeRate: range.rate,
-    declaredValueSurcharge,
-    subtotal,
+    declaredValueSurcharge: Number(surchargeCents) / 100,
+    subtotal: Number(subtotalCents) / 100,
     vatRate: parameters.vatRate,
-    vat,
-    total: roundMoney(subtotal + vat),
+    vat: Number(vatCents) / 100,
+    total: Number(subtotalCents + vatCents) / 100,
   };
 }
 
-function roundMoney(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+function scaledUnits(value: number, precision: number): bigint {
+  return BigInt(value.toFixed(precision).replace('.', ''));
+}
+
+function roundPositiveFraction(numerator: bigint, denominator: bigint): bigint {
+  return (numerator + denominator / 2n) / denominator;
 }
 
 export interface BillingDetails {

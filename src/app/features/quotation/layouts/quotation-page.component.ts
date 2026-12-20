@@ -10,10 +10,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { finalize, map, takeUntil } from 'rxjs';
+import { Subject, finalize, map, takeUntil } from 'rxjs';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { MainLayoutComponent } from '../../../shared/layouts/main-layout.component';
 import { httpErrorMessage } from '../../../shared/http/http-error-message';
+import {
+  QuoteParametersMonitor,
+  QuoteParametersRefresh,
+} from '../../../shared/services/quote-parameters-monitor.service';
 import {
   QuoteDraft,
   QuoteInput,
@@ -22,6 +26,7 @@ import {
   calculateEstimate,
   packageVolume,
   parseQuoteDraft,
+  sameQuoteParameters,
 } from '../domain/quotation';
 import { QuotationService } from '../services/quotation.service';
 
@@ -44,6 +49,8 @@ import { QuoteSummaryComponent } from '../../../shared/components/quote-summary/
 export class QuotationPageComponent {
   private readonly service: QuotationService = inject(QuotationService);
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
+  private readonly monitor: QuoteParametersMonitor = inject(QuoteParametersMonitor);
+  private readonly cancelRefresh: Subject<void> = new Subject<void>();
   public readonly parameters: WritableSignal<QuoteParameters | null> =
     signal<QuoteParameters | null>(null);
   public readonly loading: WritableSignal<boolean> = signal(false);
@@ -80,7 +87,10 @@ export class QuotationPageComponent {
   public readonly estimate: Signal<QuoteResult | null> = computed((): QuoteResult | null => {
     this.draft();
     const parameters: QuoteParameters | null = this.parameters();
-    return parameters !== null && this.form.valid && this.restriction() === null
+    return parameters !== null &&
+      this.parametersError() === null &&
+      this.form.valid &&
+      this.restriction() === null
       ? calculateEstimate(this.input(), parameters)
       : null;
   });
@@ -95,12 +105,33 @@ export class QuotationPageComponent {
       this.requestError.set(null);
     });
     this.loadParameters();
+    this.monitor
+      .watch(
+        (): boolean => this.parameters() !== null && !this.loading() && !this.pending(),
+        this.cancelRefresh,
+      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((refresh: QuoteParametersRefresh): void => {
+        if (refresh.parameters === null) {
+          this.parametersError.set(
+            httpErrorMessage(
+              refresh.error,
+              'No fue posible actualizar las tarifas. Intenta nuevamente.',
+            ),
+          );
+          this.confirmed.set(null);
+          return;
+        }
+        this.acceptParameters(refresh.parameters);
+        this.parametersError.set(null);
+      });
   }
 
   public loadParameters(): void {
     if (this.loading()) {
       return;
     }
+    this.cancelRefresh.next();
     this.loading.set(true);
     this.parametersError.set(null);
     this.service
@@ -110,7 +141,7 @@ export class QuotationPageComponent {
         finalize((): void => this.loading.set(false)),
       )
       .subscribe({
-        next: (parameters: QuoteParameters): void => this.parameters.set(parameters),
+        next: (parameters: QuoteParameters): void => this.acceptParameters(parameters),
         error: (error: unknown): void =>
           this.parametersError.set(
             httpErrorMessage(error, 'No pudimos cargar las tarifas. Intenta nuevamente.'),
@@ -124,11 +155,14 @@ export class QuotationPageComponent {
       this.form.invalid ||
       this.restriction() !== null ||
       this.parameters() === null ||
+      this.parametersError() !== null ||
+      this.loading() ||
       this.pending()
     ) {
       return;
     }
     this.pending.set(true);
+    this.cancelRefresh.next();
     this.requestError.set(null);
     this.service
       .quote(this.input())
@@ -144,5 +178,12 @@ export class QuotationPageComponent {
             httpErrorMessage(error, 'No fue posible confirmar la cotización. Intenta nuevamente.'),
           ),
       });
+  }
+
+  private acceptParameters(parameters: QuoteParameters): void {
+    if (!sameQuoteParameters(this.parameters(), parameters)) {
+      this.parameters.set(parameters);
+      this.confirmed.set(null);
+    }
   }
 }

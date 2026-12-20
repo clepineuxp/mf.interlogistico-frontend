@@ -39,6 +39,7 @@ export const parametersResponse: QuoteParametersResponse = {
   valorDeclaradoMaximo: 1500000,
   volumenMaximo: 1.2,
   tasaIva: 0.19,
+  factorVolumetrico: 6000,
   rangos: [
     { desdeExclusivo: 0, hastaIncluido: 100000, porcentaje: 0.01 },
     { desdeExclusivo: 100000, hastaIncluido: 500000, porcentaje: 0.015 },
@@ -55,6 +56,7 @@ export const quoteParameters: QuoteParameters = {
   maximumDeclaredValue: 1500000,
   maximumVolume: 1.2,
   vatRate: 0.19,
+  volumetricFactor: 6000,
   ranges: parametersResponse.rangos.map(
     (range: QuoteParametersResponse['rangos'][number]): QuoteParameters['ranges'][number] => ({
       from: range.desdeExclusivo,

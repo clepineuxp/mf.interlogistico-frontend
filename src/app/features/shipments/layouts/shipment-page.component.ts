@@ -13,13 +13,22 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { finalize, map } from 'rxjs';
+import { Subject, finalize, map } from 'rxjs';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { FormStepComponent } from '../../../shared/components/form-step/form-step.component';
 import { PackageFormComponent } from '../../../shared/components/package-form/package-form.component';
 import { QuoteSummaryComponent } from '../../../shared/components/quote-summary/quote-summary.component';
 import { packageVolume, parseDecimal } from '../../../shared/domain/package';
-import { QuoteInput, QuoteResult, calculateEstimate } from '../../../shared/domain/quotation';
+import {
+  QuoteInput,
+  QuoteResult,
+  calculateEstimate,
+  sameQuoteParameters,
+} from '../../../shared/domain/quotation';
+import {
+  QuoteParametersMonitor,
+  QuoteParametersRefresh,
+} from '../../../shared/services/quote-parameters-monitor.service';
 import { httpErrorMessage } from '../../../shared/http/http-error-message';
 import { MainLayoutComponent } from '../../../shared/layouts/main-layout.component';
 import {
@@ -52,6 +61,8 @@ export type ShipmentSection = 'sender' | 'recipient' | 'package';
 export class ShipmentPageComponent {
   private readonly service: ShipmentService = inject(ShipmentService);
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
+  private readonly monitor: QuoteParametersMonitor = inject(QuoteParametersMonitor);
+  private readonly cancelRefresh: Subject<void> = new Subject<void>();
   private readonly injector: Injector = inject(Injector);
   private readonly element: ElementRef<HTMLElement> = inject(ElementRef<HTMLElement>);
   private readonly sections: readonly ShipmentSection[] = ['sender', 'recipient', 'package'];
@@ -99,7 +110,7 @@ export class ShipmentPageComponent {
   public readonly estimate: Signal<QuoteResult | null> = computed((): QuoteResult | null => {
     const catalog: ShipmentCatalog | null = this.catalog();
     this.draft();
-    return catalog !== null && this.form.controls.package.valid
+    return catalog !== null && this.catalogError() === null && this.form.controls.package.valid
       ? calculateEstimate(this.packageInput(), catalog.parameters)
       : null;
   });
@@ -129,6 +140,32 @@ export class ShipmentPageComponent {
       this.incompleteMessage.set(null);
     });
     this.loadCatalog();
+    this.monitor
+      .watch(
+        (): boolean =>
+          this.catalog() !== null &&
+          !this.loading() &&
+          !this.pending() &&
+          this.registered() === null,
+        this.cancelRefresh,
+      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((refresh: QuoteParametersRefresh): void => {
+        if (refresh.parameters === null) {
+          this.catalogError.set(
+            httpErrorMessage(
+              refresh.error,
+              'No fue posible actualizar las tarifas. Intenta nuevamente.',
+            ),
+          );
+          return;
+        }
+        const catalog: ShipmentCatalog = this.catalog()!;
+        if (!sameQuoteParameters(catalog.parameters, refresh.parameters)) {
+          this.catalog.set({ ...catalog, parameters: refresh.parameters });
+        }
+        this.catalogError.set(null);
+      });
   }
 
   public isComplete(section: ShipmentSection): boolean {
@@ -206,6 +243,7 @@ export class ShipmentPageComponent {
     if (this.loading()) {
       return;
     }
+    this.cancelRefresh.next();
     this.loading.set(true);
     this.catalogError.set(null);
     this.service
@@ -227,7 +265,7 @@ export class ShipmentPageComponent {
   }
 
   public submit(): void {
-    if (this.pending() || this.registered() !== null) {
+    if (this.loading() || this.pending() || this.registered() !== null) {
       return;
     }
     this.attempted.set(true);
@@ -249,6 +287,7 @@ export class ShipmentPageComponent {
     }
     this.error.set(null);
     this.pending.set(true);
+    this.cancelRefresh.next();
     this.incompleteMessage.set(null);
     const submitted: ShipmentDraft = this.form.getRawValue();
     this.service

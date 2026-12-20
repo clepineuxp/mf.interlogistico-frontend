@@ -31,7 +31,7 @@
           appButton
           type="submit"
           class="quote-submit"
-          [disabled]="loading() || parameters() === null || pending()"
+          [disabled]="loading() || parameters() === null || parametersError() !== null || pending()"
         >
           {{ pending() ? 'Calculando…' : 'Calcular cotización' }}<span aria-hidden="true">→</span>
         </button>

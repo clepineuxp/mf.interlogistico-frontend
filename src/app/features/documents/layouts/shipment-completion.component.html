@@ -1,0 +1,78 @@
+<app-workflow-steps [steps]="steps()" [activeStep]="activeStep()" (selected)="selectStep($event)" />
+<header class="workflow-heading">
+  <h1 id="workflow-title" tabindex="-1">{{ heading() }}</h1>
+  @if (documents(); as documents) {
+    <p class="workflow-reference">
+      Envío registrado · Guía <strong>{{ documents.waybill.guideNumber }}</strong>
+    </p>
+    @if (activeStep() === 'registration') {
+      <p>Los datos del envío están registrados y solo pueden consultarse.</p>
+    }
+  }
+</header>
+<div class="document-actions">
+  @if (activeStep() === 'waybill' || activeStep() === 'invoice') {
+    <button appButton (click)="print()" [disabled]="!canPrint()">Imprimir</button>
+  }
+  <button appButton variant="secondary" class="register-another" (click)="newShipment.emit()">
+    Crear nuevo envío
+  </button>
+</div>
+@if (loading()) {
+  <p role="status">Consultando documentos del envío…</p>
+}
+@if (error(); as message) {
+  <section class="ui-notice" role="alert">
+    <p>{{ message }}</p>
+    @if (guideNumber() !== null) {
+      <button appButton variant="secondary" (click)="retry()">Reintentar</button>
+    }
+  </section>
+}
+@if (documents(); as documents) {
+  @if (activeStep() === 'finish') {
+    <section class="ui-panel finish-panel" aria-labelledby="finish-title">
+      <h2 id="finish-title">El envío está registrado</h2>
+      <p>
+        La guía <strong>{{ documents.waybill.guideNumber }}</strong> y su información permanecen
+        guardadas. Puedes consultar los pasos anteriores o comenzar otro envío.
+      </p>
+      <button appButton (click)="newShipment.emit()">Finalizar y registrar nuevo envío</button>
+    </section>
+  } @else {
+    <app-document-sheet
+      [documents]="documents"
+      [kind]="
+        activeStep() === 'registration'
+          ? 'record'
+          : activeStep() === 'invoice'
+            ? 'invoice'
+            : 'waybill'
+      "
+    />
+  }
+  <nav class="workflow-footer" aria-label="Continuar el envío">
+    @switch (activeStep()) {
+      @case ('registration') {
+        <button appButton (click)="selectStep('waybill')">Continuar a guía / remesa →</button>
+      }
+      @case ('waybill') {
+        <button appButton variant="secondary" (click)="selectStep('registration')">
+          ← Consultar registro
+        </button>
+        <button appButton (click)="selectStep('invoice')">Continuar a factura →</button>
+      }
+      @case ('invoice') {
+        <button appButton variant="secondary" (click)="selectStep('waybill')">
+          ← Volver a guía / remesa
+        </button>
+        <button appButton (click)="selectStep('finish')">Continuar a finalizar →</button>
+      }
+      @case ('finish') {
+        <button appButton variant="secondary" (click)="selectStep('invoice')">
+          ← Volver a factura
+        </button>
+      }
+    }
+  </nav>
+}

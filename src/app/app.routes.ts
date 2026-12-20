@@ -41,5 +41,27 @@ export const routes: Routes = [
       ),
     title: 'Registrar envío | Inter - Logistica',
   },
+  {
+    path: 'envios/:guideNumber/remesa',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/documents/layouts/document-page.component').then(
+        (module: typeof import('./features/documents/layouts/document-page.component')) =>
+          module.DocumentPageComponent,
+      ),
+    data: { documentKind: 'waybill' },
+    title: 'Remesa de envío | Inter - Logistica',
+  },
+  {
+    path: 'envios/:guideNumber/factura',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/documents/layouts/document-page.component').then(
+        (module: typeof import('./features/documents/layouts/document-page.component')) =>
+          module.DocumentPageComponent,
+      ),
+    data: { documentKind: 'invoice' },
+    title: 'Factura de venta | Inter - Logistica',
+  },
   { path: '**', redirectTo: '' },
 ];

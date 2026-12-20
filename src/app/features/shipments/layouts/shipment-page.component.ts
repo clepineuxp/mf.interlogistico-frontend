@@ -13,6 +13,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ShipmentCompletionComponent } from '../../documents/layouts/shipment-completion.component';
+import { WorkflowStepsComponent } from '../../../shared/components/workflow-steps/workflow-steps.component';
+import { WorkflowStep, shipmentWorkflowSteps } from '../../../shared/domain/shipment-workflow';
 import { Subject, finalize, map } from 'rxjs';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { FormStepComponent } from '../../../shared/components/form-step/form-step.component';
@@ -48,6 +51,8 @@ export type ShipmentSection = 'sender' | 'recipient' | 'package';
   selector: 'app-shipment-page',
   imports: [
     ReactiveFormsModule,
+    ShipmentCompletionComponent,
+    WorkflowStepsComponent,
     MainLayoutComponent,
     ContactFormComponent,
     ButtonComponent,
@@ -65,6 +70,7 @@ export class ShipmentPageComponent {
   private readonly cancelRefresh: Subject<void> = new Subject<void>();
   private readonly injector: Injector = inject(Injector);
   private readonly element: ElementRef<HTMLElement> = inject(ElementRef<HTMLElement>);
+  public readonly registrationSteps: readonly WorkflowStep[] = shipmentWorkflowSteps(false);
   private readonly sections: readonly ShipmentSection[] = ['sender', 'recipient', 'package'];
   public readonly form: FormGroup<ShipmentControls> = createShipmentForm();
   public readonly draft: Signal<ShipmentDraft> = toSignal(
